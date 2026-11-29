@@ -23,14 +23,15 @@ import org.apache.shiro.web.util.WebUtils
 
 class AuthController extends ControllerBase
 {
-  def index = { redirect(action: "login", params: params) }
-
-  def login = {
+  def index() { redirect(action: "login", params: params) }
+  def login()
+  {
     response.addHeader("X-glu-grails-view", 'login')
     return [username: params.username, rememberMe: (params.rememberMe != null), targetUri: params.targetUri]
   }
 
-  def signIn = {
+  def signIn()
+  {
     params.username = params.username ?: ''
     params.password = params.password ?: ''
 
@@ -91,7 +92,8 @@ class AuthController extends ControllerBase
     }
   }
 
-  def signOut = {
+  def signOut()
+  {
     audit('logout')
     
     // Log the user out of the application.
@@ -101,7 +103,8 @@ class AuthController extends ControllerBase
     redirect(uri: "/")
   }
 
-  def unauthorized = {
+  def unauthorized()
+  {
     render "You do not have permission to access this page."
   }
 
@@ -109,7 +112,8 @@ class AuthController extends ControllerBase
    * This is for backward compatibility transition: simply redirect to the page with a
    * warning message without the auth level in the URL
    */
-  def noAuthInURL = {
+  def noAuthInURL()
+  {
     def uri = "${request.forwardURI}${request.queryString ? '?' + request.queryString : ''}"
     uri = uri - '/admin'
     uri = uri - '/release'

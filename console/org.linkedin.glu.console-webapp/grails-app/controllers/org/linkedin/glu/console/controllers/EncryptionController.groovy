@@ -34,7 +34,8 @@ class EncryptionController extends ControllerBase
   // dependency injected
   EncryptionService encryptionService
 
-  def list = {
+  def list()
+  {
     // list of available keys
     def keys = [:]
     def encryptionKeys = encryptionService.getEncryptionKeys()
@@ -45,11 +46,13 @@ class EncryptionController extends ControllerBase
     return [encryptionKeys: keys, count : keys.size()]
   }
 
-  def create = {
+  def create()
+  {
     // Just displays create.gsp page, no data needs to be passed here.
   }
 
-  def encrypt = {
+  def encrypt()
+  {
     // This returns keys names for rendering of encrypt/decrypt page
     def keyNames = []
     encryptionService.getEncryptionKeys().each { k, v ->
@@ -61,7 +64,8 @@ class EncryptionController extends ControllerBase
 
   
   // Following closures handle form data and return a rendered fragment for use in Ajax Action.
-  def ajaxSave = {
+  def ajaxSave()
+  {
     def name = params.keyName ? params.keyName.trim() : ''
 
     if (name.length() == 0) {
@@ -78,7 +82,8 @@ class EncryptionController extends ControllerBase
     }
   }
 
-  def ajaxEncrypt = {
+  def ajaxEncrypt()
+  {
     def plain = params.plainText ? params.plainText.trim() : ''
 
     if (plain.length() == 0) {
@@ -90,7 +95,8 @@ class EncryptionController extends ControllerBase
     }
   }
 
-  def ajaxDecrypt = {
+  def ajaxDecrypt()
+  {
      def encrypted = params.encrypted ? params.encrypted.trim() : ''
 
     if (encrypted.length() == 0) {

@@ -17,8 +17,8 @@
 
 package org.linkedin.glu.grails.utils
 
-import org.codehaus.groovy.grails.commons.GrailsApplication
-import org.codehaus.groovy.grails.plugins.support.aware.GrailsApplicationAware
+import grails.core.GrailsApplication
+import grails.core.support.GrailsApplicationAware
 
 /**
  * @author ypujante@linkedin.com */
@@ -53,7 +53,28 @@ class ConsoleConfig implements GrailsApplicationAware
   void setGrailsApplication(GrailsApplication grailsApplication)
   {
     config = grailsApplication.config
-    defaults = config.console.defaults ?: [:]
+    defaults = toPlainCollections(config.getProperty('console.defaults', Map, [:]))
+  }
+
+  /**
+   * The grails 8 configuration is made of <code>NavigableMap</code> (which are not plain maps:
+   * not cloneable, ...): the console code (and the orchestration engine) expects plain maps / lists.
+   */
+  static def toPlainCollections(def o)
+  {
+    switch(o)
+    {
+      case Map:
+        def res = new LinkedHashMap()
+        o.each { k, v -> res[k] = toPlainCollections(v) }
+        return res
+
+      case Collection:
+        return o.collect { toPlainCollections(it) }
+
+      default:
+        return o
+    }
   }
 
   def getDefault(String name)

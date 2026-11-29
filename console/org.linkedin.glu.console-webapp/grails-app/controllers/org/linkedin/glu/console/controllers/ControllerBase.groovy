@@ -22,7 +22,7 @@ import org.linkedin.util.codec.Base64Codec
 import org.linkedin.groovy.util.json.JsonUtils
 import org.linkedin.util.lang.LangUtils
 
-import javax.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpServletResponse
 
 /**
  * Base class for controllers

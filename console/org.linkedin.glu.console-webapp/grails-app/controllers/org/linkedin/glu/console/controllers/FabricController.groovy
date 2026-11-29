@@ -26,16 +26,16 @@ import org.linkedin.glu.orchestration.engine.system.SystemService
 import org.linkedin.glu.provisioner.core.model.SystemModel
 import org.springframework.dao.DataIntegrityViolationException
 
-import javax.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpServletResponse
 
 class FabricController extends ControllerBase
 {
   FabricService fabricService
   SystemService systemService
 
-  def index = { redirect(action:select, params:params) }
-
-  def select = {
+  def index() { redirect(action:select, params:params) }
+  def select()
+  {
     def fabrics = fabricService.fabrics
 
     if(!fabrics)
@@ -67,7 +67,8 @@ class FabricController extends ControllerBase
   /**
    * List all the agents known in their fabric
    */
-  def listAgentFabrics = {
+  def listAgentFabrics()
+  {
     ensureCurrentFabric()
     def missingAgents = systemService.getMissingAgents(request.fabric)
     def agents = fabricService.getAgents()
@@ -111,7 +112,8 @@ class FabricController extends ControllerBase
   /**
    * After selecting the agents to set the fabric, sets the provided fabric
    */
-  def setAgentsFabrics = {
+  def setAgentsFabrics()
+  {
     ensureCurrentFabric()
     def agents = new TreeSet(fabricService.getAgents().keySet())
     agents.addAll(systemService.getMissingAgents(request.fabric))
@@ -148,7 +150,8 @@ class FabricController extends ControllerBase
     redirect(action: listAgentFabrics)
   }
 
-  def clearAgentFabric = {
+  def clearAgentFabric()
+  {
     ensureCurrentFabric()
 
     boolean cleared = fabricService.clearAgentFabric(params.id, request.fabric.name)
@@ -166,12 +169,14 @@ class FabricController extends ControllerBase
   // the delete, save and update actions only accept POST requests
   static allowedMethods = [delete: 'POST', save: 'POST', update: 'POST']
 
-  def list = {
+  def list()
+  {
     params.max = Math.min(params.max ? params.max.toInteger() : 10, 100)
     [fabricInstanceList: Fabric.list(params), fabricInstanceTotal: Fabric.count()]
   }
 
-  def show = {
+  def show()
+  {
     def fabricInstance = Fabric.get(params.id)
 
     if(!fabricInstance)
@@ -183,7 +188,8 @@ class FabricController extends ControllerBase
     { return [fabricInstance: fabricInstance] }
   }
 
-  def delete = {
+  def delete()
+  {
     doDeleteFabric(params.id,
                    { fabricInstance ->
                      flash.success = "Fabric ${params.id} deleted"
@@ -233,7 +239,8 @@ class FabricController extends ControllerBase
 
   }
 
-  def edit = {
+  def edit()
+  {
     def fabricInstance = Fabric.get(params.id)
 
     if(!fabricInstance)
@@ -247,7 +254,8 @@ class FabricController extends ControllerBase
     }
   }
 
-  def update = {
+  def update()
+  {
     doUpdateFabric(params.id,
                    { fabricInstance ->
                      flash.success = "Fabric ${params.id} updated"
@@ -300,13 +308,15 @@ class FabricController extends ControllerBase
     }
   }
 
-  def create = {
+  def create()
+  {
     def fabricInstance = new Fabric()
     fabricInstance.properties = params
     return ['fabricInstance': fabricInstance]
   }
 
-  def save = {
+  def save()
+  {
     doAddFabric(
       { fabricInstance ->
         flash.success = "Fabric ${fabricInstance.id} created"
@@ -339,7 +349,8 @@ class FabricController extends ControllerBase
     }
   }
 
-  def refresh = {
+  def refresh()
+  {
     fabricService.resetCache()
     redirect(action: 'select')
   }
@@ -347,7 +358,8 @@ class FabricController extends ControllerBase
   /**
    * Retuns the list of fabrics (GET /-)
    */
-  def rest_list_fabrics = {
+  def rest_list_fabrics()
+  {
     Collection<String> fabrics = fabricService.listFabricNames()
     response.setContentType('text/json')
     response.addHeader("X-glu-count", fabrics.size().toString())
@@ -357,7 +369,8 @@ class FabricController extends ControllerBase
   /**
    * Returns the details about a fabric (GET /<fabric>)
    */
-  def rest_view_fabric = {
+  def rest_view_fabric()
+  {
     if(request.fabric?.name != params.fabric)
     {
       response.setStatus(HttpServletResponse.SC_NOT_FOUND)
@@ -378,7 +391,8 @@ class FabricController extends ControllerBase
   /**
    * Update (or add if not existent) a fabric (PUT /<fabric>)
    */
-  def rest_add_or_update_fabric = {
+  def rest_add_or_update_fabric()
+  {
     params.name = params.fabric
 
     def onSuccess = { fabricInstance ->
@@ -403,7 +417,8 @@ class FabricController extends ControllerBase
   /**
    * Deletes the fabric
    */
-  def rest_delete_fabric = {
+  def rest_delete_fabric()
+  {
     withLock("fabric") {
       Fabric.withTransaction {
         doDeleteFabric(Fabric.findByName(params.fabric)?.id,
@@ -427,7 +442,8 @@ class FabricController extends ControllerBase
   /**
    * Retuns the list of agents fabrics (GET /-/agents)
    */
-  def rest_list_agents_fabrics = {
+  def rest_list_agents_fabrics()
+  {
     def agents = fabricService.getAgents()
 
     // if an agent is defined in the model but entirely missing from the map it means that
@@ -452,7 +468,8 @@ class FabricController extends ControllerBase
   /**
    * Assign fabric to agent (PUT /<fabric>/agent/<agent>/fabric)
    */
-  def rest_set_agent_fabric = {
+  def rest_set_agent_fabric()
+  {
     def fabric = request.fabric
 
     if(!fabric)
@@ -493,7 +510,8 @@ class FabricController extends ControllerBase
   /**
    * Assign fabric to agent (DELETE /<fabric>/agent/<agent>/fabric)
    */
-  def rest_clear_agent_fabric = {
+  def rest_clear_agent_fabric()
+  {
     def fabric = request.fabric
 
     if(!fabric)

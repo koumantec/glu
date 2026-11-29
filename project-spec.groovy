@@ -23,6 +23,7 @@ spec = [
   versions: [
     jdk: '25',
     groovy: '6.0.0',
+    grails: '8.0.0', // console (grails 8 is built on groovy 5: see MIGRATION.md / groovy-callsite)
     jetty: '12.1.15',
     restlet: '2.6.1', // first restlet version based on jetty 12 / jakarta
     slf4j: '2.0.20',
@@ -52,14 +53,22 @@ spec.external = [
   commonsCli: 'commons-cli:commons-cli:1.11.0',
   commonsIO: 'commons-io:commons-io:2.22.0',
   ehcacheCore: 'net.sf.ehcache:ehcache-core:2.6.11',
+  grailsBom: "org.apache.grails:grails-bom:${spec.versions.grails}",
+  // GORM (@Entity AST transformation + GormEntity runtime)
+  gormCore: "org.apache.grails.data:grails-datamapping-core:${spec.versions.grails}",
   groovy: "org.apache.groovy:groovy:${spec.versions.groovy}",
   groovyAnt: "org.apache.groovy:groovy-ant:${spec.versions.groovy}",
+  // groovy 6 moved the legacy (non indy) call sites in a separate module: required by any library
+  // compiled for groovy <= 5 in non indy mode (grails 8 !)
+  groovyCallsite: "org.apache.groovy:groovy-callsite:${spec.versions.groovy}",
   groovyCli: "org.apache.groovy:groovy-cli-commons:${spec.versions.groovy}",
   groovyJson: "org.apache.groovy:groovy-json:${spec.versions.groovy}",
   groovyTemplates: "org.apache.groovy:groovy-templates:${spec.versions.groovy}",
   groovyTest: "org.apache.groovy:groovy-test:${spec.versions.groovy}",
   groovyXml: "org.apache.groovy:groovy-xml:${spec.versions.groovy}",
+  hsqldb: 'org.hsqldb:hsqldb:2.7.4',
   ivy: 'org.apache.ivy:ivy:2.5.3',
+  jbcrypt: 'org.mindrot:jbcrypt:0.4',
   jacksonCore: 'com.fasterxml.jackson.core:jackson-core:2.22.4',
   jacksonDatabind: 'com.fasterxml.jackson.core:jackson-databind:2.22.4',
   json: 'org.json:json:20260814',
@@ -76,6 +85,9 @@ spec.external = [
   restlet: "org.restlet:org.restlet:${spec.versions.restlet}",
   restletExtJson: "org.restlet:org.restlet.ext.json:${spec.versions.restlet}",
   restletExtJetty: "org.restlet:org.restlet.ext.jetty:${spec.versions.restlet}",
+  // console security (jakarta)
+  shiroCore: 'org.apache.shiro:shiro-core:3.0.2',
+  shiroWeb: 'org.apache.shiro:shiro-web:3.0.2',
   sigar: "com.hyperic:sigar:${spec.versions.sigar}",
   // zookeeper 3.10 references snappy (scope provided in its pom) when writing snapshots
   snappy: 'org.xerial.snappy:snappy-java:1.1.10.12',

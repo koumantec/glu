@@ -107,14 +107,8 @@
     <property name="restClientFactory" ref="restClientFactory"/>
   </bean>
 
-  <bean id="consoleConfig" class="org.linkedin.glu.grails.utils.ConsoleConfig"/>
+  <!-- consoleConfig is defined in resources.groovy (it needs grailsApplication) -->
 
-  <bean class="org.springframework.beans.factory.config.MethodInvokingFactoryBean">
-    <property name="staticMethod" value="org.linkedin.glu.grails.utils.ConsoleConfig.setInstance"/>
-    <property name="arguments">
-      <list><ref bean="consoleConfig"/></list>
-    </property>
-  </bean>
 
   <bean id="systemModelRenderer"
         class="org.linkedin.glu.provisioner.core.model.JsonSystemModelRenderer" />

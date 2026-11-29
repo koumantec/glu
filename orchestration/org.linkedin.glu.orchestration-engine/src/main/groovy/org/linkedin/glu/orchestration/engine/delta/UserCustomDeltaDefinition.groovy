@@ -16,20 +16,15 @@
 
 package org.linkedin.glu.orchestration.engine.delta
 
+import grails.gorm.annotation.Entity
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
  * @author yan@pongasoft.com */
-// was @grails.persistence.Entity (GORM mapping now belongs to the console, see MIGRATION.md)
+@Entity
 class UserCustomDeltaDefinition
 {
-  /**
-   * id and version used to be injected by the (grails) <code>@Entity</code> AST transformation
-   */
-  Long id
-  Long version
-
   public static final String MODULE = UserCustomDeltaDefinition.class.getName ();
   public static final Logger log = LoggerFactory.getLogger(MODULE);
 
@@ -111,9 +106,10 @@ class UserCustomDeltaDefinition
   boolean shareable = true
 
   /**
-   * _content is a serialized version of the custom delta definition
+   * content is a serialized version of the custom delta definition (computed lazily). Note that
+   * the field must be named after the property (hibernate 5 / GORM 8 use field access)
    */
-  private String _content
+  private String content
   private CustomDeltaDefinition _customDeltaDefinition
 
   /**
@@ -127,13 +123,21 @@ class UserCustomDeltaDefinition
 
   String getContent()
   {
-    if(_content == null && customDeltaDefinitionSerializer)
+    if(content == null && customDeltaDefinitionSerializer)
     {
-      _content = customDeltaDefinitionSerializer.serialize(_customDeltaDefinition)
+      content = customDeltaDefinitionSerializer.serialize(_customDeltaDefinition)
       contentVersion = customDeltaDefinitionSerializer.contentVersion
     }
 
-    return _content
+    return content
+  }
+
+  /**
+   * GORM event: makes sure the (lazy) content is computed before being validated / persisted
+   */
+  def beforeValidate()
+  {
+    getContent()
   }
 
   String getPrettyPrintedContent()
@@ -143,13 +147,13 @@ class UserCustomDeltaDefinition
 
   void setContent(String content)
   {
-    _content = content
+    this.content = content
   }
 
   void updateContent(String content)
   {
     _customDeltaDefinition = customDeltaDefinitionSerializer?.deserialize(content, contentVersion)
-    _content = null
+    this.content = null
     name = _customDeltaDefinition.name
     description = _customDeltaDefinition.description
   }
@@ -160,7 +164,7 @@ class UserCustomDeltaDefinition
     {
       try
       {
-        _customDeltaDefinition = customDeltaDefinitionSerializer?.deserialize(_content, contentVersion)
+        _customDeltaDefinition = customDeltaDefinitionSerializer?.deserialize(content, contentVersion)
       }
       catch(Exception e)
       {
@@ -176,7 +180,7 @@ class UserCustomDeltaDefinition
   void setCustomDeltaDefinition(CustomDeltaDefinition customDeltaDefinition)
   {
     _customDeltaDefinition = customDeltaDefinition
-    _content = null
+    this.content = null
     name = customDeltaDefinition.name
     description = customDeltaDefinition.description
   }
@@ -195,7 +199,6 @@ class UserCustomDeltaDefinition
   static transients = [
     'customDeltaDefinition',
     '_customDeltaDefinition',
-    '_content',
     'customDeltaDefinitionSerializer',
     'prettyPrintedContent'
   ]

@@ -25,7 +25,7 @@ import org.linkedin.glu.orchestration.engine.delta.CustomGroupByDelta
 import org.linkedin.glu.orchestration.engine.system.SystemService
 import org.linkedin.glu.orchestration.engine.delta.UserCustomDeltaDefinition
 import org.linkedin.glu.orchestration.engine.session.SessionService
-import org.linkedin.glu.console.filters.UserPreferencesFilters
+import org.linkedin.glu.console.interceptors.UserPreferencesInterceptor
 import com.fasterxml.jackson.core.JsonParseException
 
 /**
@@ -38,40 +38,42 @@ class DashboardController extends ControllerBase
   SystemService systemService
   SessionService sessionService
 
-  def beforeInterceptor = {
-    // we make sure that the fabric is always set before executing any action
-    return ensureCurrentFabric()
-  }
+  // the fabric is always set before executing any action: see CurrentFabricInterceptor
 
   /**
    * Redirect to computeDelta
    */
-  def index = {
+  def index()
+  {
     redirect(action: 'delta')
   }
 
   /**
    * Renders only the portion below the menus
    */
-  def renderDelta = {
+  def renderDelta()
+  {
     render(template: '/dashboard/delta', model: [delta: doComputeDelta()])
   }
 
   /**
    * Delta the live system: display condensed view of all apps accross all agents
    */
-  def delta = {
+  def delta()
+  {
     return [delta: doComputeDelta()]
   }
 
-  def redelta = {
+  def redelta()
+  {
     redirect(action: 'delta')
   }
 
   /**
    * Called in order to customize the dashboard
    */
-  def customize = {
+  def customize()
+  {
     def name = request.userSession.currentCustomDeltaDefinitionName
     UserCustomDeltaDefinition ucdd = deltaService.findUserCustomDeltaDefinitionByName(name)
 
@@ -92,7 +94,7 @@ class DashboardController extends ControllerBase
           flash.success = "Your changes to your custom dashboard have been saved successfully."
           sessionService.clearUserSession()
           def redirectParams = [:]
-          redirectParams[UserPreferencesFilters.CUSTOM_DELTA_DEFINITION_COOKIE_NAME] = ucdd.name
+          redirectParams[UserPreferencesInterceptor.CUSTOM_DELTA_DEFINITION_COOKIE_NAME] = ucdd.name
           redirect(action: 'customize', params: redirectParams)
           return
         }
@@ -140,7 +142,8 @@ class DashboardController extends ControllerBase
   /**
    * Called to save the current dashboard as a new one...
    */
-  def saveAsNewCustomDashboard = {
+  def saveAsNewCustomDashboard()
+  {
     def redirectParams = [:]
 
     def name = request.userSession.currentCustomDeltaDefinitionName
@@ -158,7 +161,7 @@ class DashboardController extends ControllerBase
     else
     {
       sessionService.clearUserSession()
-      redirectParams[UserPreferencesFilters.CUSTOM_DELTA_DEFINITION_COOKIE_NAME] = params.name
+      redirectParams[UserPreferencesInterceptor.CUSTOM_DELTA_DEFINITION_COOKIE_NAME] = params.name
     }
 
     redirect(action: 'delta', params: redirectParams)
@@ -167,7 +170,8 @@ class DashboardController extends ControllerBase
   /**
    * Called for viewing the plans
    */
-  def plans = {
+  def plans()
+  {
     CustomGroupByDelta groupByDelta = doComputeDelta()
 
     def missingAgents = systemService.getMissingAgents(request.fabric, request.system)

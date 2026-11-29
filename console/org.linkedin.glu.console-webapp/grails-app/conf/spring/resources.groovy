@@ -15,11 +15,14 @@
  * the License.
  */
 
-import org.codehaus.groovy.grails.plugins.GrailsPluginManager
-import org.codehaus.groovy.grails.plugins.PluginManagerAware
-import org.slf4j.Logger
-import org.slf4j.LoggerFactory
-import org.springframework.cache.ehcache.EhCacheFactoryBean
+import jakarta.servlet.DispatcherType
+import net.sf.ehcache.CacheManager
+import org.apache.shiro.web.mgt.DefaultWebSecurityManager
+import org.linkedin.glu.console.realms.GluShiroFilter
+import org.linkedin.glu.console.utils.GluEhCacheFactory
+import org.linkedin.glu.console.realms.ShiroLdapRealm
+import org.springframework.boot.web.servlet.FilterRegistrationBean
+import org.springframework.core.Ordered
 import org.linkedin.util.clock.Timespan
 import java.util.concurrent.Executors
 
@@ -33,26 +36,48 @@ import org.linkedin.glu.orchestration.engine.commands.CommandExecutionStorageImp
 import org.linkedin.glu.commands.impl.FileSystemCommandExecutionIOStorage
 import org.linkedin.glu.commands.impl.MemoryCommandExecutionIOStorage
 
-class GrailsPluginLoadOrderDebugger implements PluginManagerAware
-{
-  public static final String MODULE = "org.linkedin.glu.spring.resources.GrailsPluginLoadOrderDebugger";
-  public static final Logger log = LoggerFactory.getLogger(MODULE);
-
-  @Override
-  void setPluginManager(GrailsPluginManager pluginManager)
-  {
-    log.debug pluginManager.allPlugins.collect { "$it" }.join(',')
-  }
-}
-
 // Place your Spring DSL code here
 beans = {
-  userSessionCache(EhCacheFactoryBean) {
-    timeToIdle = Timespan.parse('30m').durationInSeconds
-    timeToLive = 0 // use only the timeToIdle parameter...
+  consoleConfig(ConsoleConfig) {
+    grailsApplication = ref('grailsApplication')
   }
 
-  grailsPluginLoadOrderDebugger(GrailsPluginLoadOrderDebugger)
+  consoleConfigInstance(org.springframework.beans.factory.config.MethodInvokingFactoryBean) {
+    staticMethod = 'org.linkedin.glu.grails.utils.ConsoleConfig.setInstance'
+    arguments = [ref('consoleConfig')]
+  }
+
+  /**
+   * Cache for the user sessions (timeToIdle only)
+   */
+  gluEhCacheManager(CacheManager) { bean ->
+    bean.factoryMethod = "create"
+    bean.destroyMethod = "shutdown"
+  }
+
+  userSessionCache(GluEhCacheFactory, ref('gluEhCacheManager'), 'userSessionCache', Timespan.parse('30m').durationInSeconds) { bean ->
+    bean.factoryMethod = "createCache"
+  }
+
+  /**
+   * Security (shiro): the grails shiro plugin does not exist for grails 8
+   */
+  shiroRealm(ShiroLdapRealm) {
+    pluginService = ref('pluginService')
+    grailsApplication = ref('grailsApplication')
+  }
+
+  shiroSecurityManager(DefaultWebSecurityManager) {
+    realm = ref('shiroRealm')
+  }
+
+  shiroFilter(FilterRegistrationBean) {
+    filter = bean(GluShiroFilter, ref('shiroSecurityManager'))
+    urlPatterns = ['/*']
+    dispatcherTypes = EnumSet.of(DispatcherType.REQUEST, DispatcherType.FORWARD, DispatcherType.INCLUDE, DispatcherType.ERROR)
+    // must run before the grails filters
+    order = Ordered.HIGHEST_PRECEDENCE + 50
+  }
 
   def consoleConfig = new ConsoleConfig()
   consoleConfig.setGrailsApplication(grailsApplication)

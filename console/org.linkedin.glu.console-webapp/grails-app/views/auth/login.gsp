@@ -45,9 +45,8 @@
     color: #aaaaaa;
   }
   </style>
-  <g:javascript library="jquery" plugin="jquery"/>
-  <r:layoutResources/>
-  <g:javascript src="bootstrap.min.js" />
+  <script type="text/javascript" src="${resource(dir:'js',file:'jquery-1.11.1.min.js')}"></script>
+  <script type="text/javascript" src="${resource(dir:'js',file:'bootstrap.min.js')}"></script>
 </head>
 <body OnLoad="document.login.username.focus();">
 <g:render template="/layouts/flash"/>
@@ -77,8 +76,7 @@
   </div>
   </div>
 <div id="footer">
-  GLU Console - ${grailsApplication?.metadata?.getAt('app.version')}
+  GLU Console - ${grailsApplication?.metadata?.getApplicationVersion()}
 </div>
-<r:layoutResources/>
 </body>
 </html>

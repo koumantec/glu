@@ -31,7 +31,7 @@ import org.linkedin.glu.provisioner.core.model.SystemModelRenderer
 import org.linkedin.glu.provisioner.core.model.builder.ModelBuilderParseException
 import org.linkedin.groovy.util.net.GroovyNetUtils
 
-import javax.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpServletResponse
 
 /**
  * @author: ypujante@linkedin.com
@@ -43,15 +43,13 @@ public class ModelController extends ControllerBase
   ConsoleConfig consoleConfig
   SystemModelRenderer systemModelRenderer
 
-  def beforeInterceptor = {
-    // we make sure that the fabric is always set before executing any action
-    return ensureCurrentFabric()
-  }
+  // the fabric is always set before executing any action: see CurrentFabricInterceptor
 
   /**
    * Listing all systems (paginated)
    */
-  def list = {
+  def list()
+  {
     def map =
       systemService.findSystems(request.fabric.name, false, params)
 
@@ -72,7 +70,8 @@ public class ModelController extends ControllerBase
   /**
    * Viewing a single system (json textarea)
    */
-  def view = {
+  def view()
+  {
     def system = systemService.findDetailsBySystemId(params.id)
     def current = systemService.findCurrentSystemDetails(request.fabric.name)
     if(current.systemId != request.system?.id)
@@ -85,7 +84,8 @@ public class ModelController extends ControllerBase
   /**
    * Saving the current system
    */
-  def save = {
+  def save()
+  {
     def system = DbSystemModel.findBySystemId(params.id)
     def current = systemService.findCurrentSystemDetails(request.fabric.name)
 
@@ -132,7 +132,8 @@ public class ModelController extends ControllerBase
   /**
    * Set the system provided as the current one
    */
-  def setAsCurrent = {
+  def setAsCurrent()
+  {
     try
     {
       boolean res = doSetAsCurrent()
@@ -151,11 +152,13 @@ public class ModelController extends ControllerBase
     }
   }
 
-  def choose = {
+  def choose()
+  {
     return [:]
   }
 
-  def load = {
+  def load()
+  {
     try
     {
       def res = doSaveCurrentSystem()
@@ -258,7 +261,8 @@ public class ModelController extends ControllerBase
   /**
    * POST on /model/static with id
    */
-  def rest_set_as_current = {
+  def rest_set_as_current()
+  {
     try
     {
       boolean res = doSetAsCurrent()
@@ -278,7 +282,8 @@ public class ModelController extends ControllerBase
   /**
    * POST on /model/static
    */
-  def rest_upload_model = {
+  def rest_upload_model()
+  {
     try
     {
       // handle set as current
@@ -351,7 +356,8 @@ public class ModelController extends ControllerBase
   /**
    * Handle HEAD /models/static
    */
-  def rest_count_static_models = {
+  def rest_count_static_models()
+  {
     response.addHeader("X-glu-current", request.system.id)
     response.addHeader("X-glu-totalCount",
                        systemService.getSystemsCount(request.fabric.name).toString())
@@ -372,8 +378,8 @@ public class ModelController extends ControllerBase
   /**
    * Handle GET /models/static
    */
-  def rest_list_static_models = {
-
+  def rest_list_static_models()
+  {
     if(!params.sort || !MODEL_SORT_MAPPING.containsKey(params.sort))
       params.sort = 'timeCreated'
 
@@ -427,7 +433,8 @@ public class ModelController extends ControllerBase
   /**
    * Handle GET /model/static/$id?
    */
-  def rest_get_static_model = {
+  def rest_get_static_model()
+  {
     SystemModelDetails details
 
     def current = systemService.findCurrentSystemDetails(request.fabric.name)
@@ -469,7 +476,8 @@ public class ModelController extends ControllerBase
   /**
    * Handle GET /model/live
    */
-  def rest_get_live_model = {
+  def rest_get_live_model()
+  {
     def model = agentsService.getCurrentSystemModel(request.fabric)
     model = model.filterBy(request.system.filters)
     renderModelWithETag(model)
@@ -500,8 +508,8 @@ public class ModelController extends ControllerBase
     // the etag is a combination of the model content + request uri (path + query string)
     String etag = """
 ${modelString}
-${request['javax.servlet.forward.servlet_path']}
-${request['javax.servlet.forward.query_string']}
+${request['jakarta.servlet.forward.servlet_path']}
+${request['jakarta.servlet.forward.query_string']}
 """
     if(headers)
       etag += headers.collect {k, v -> "$k:$v"}.join('\n') + "\n"

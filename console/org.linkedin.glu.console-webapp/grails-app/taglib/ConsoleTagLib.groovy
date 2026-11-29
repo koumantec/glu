@@ -33,7 +33,7 @@ import org.linkedin.glu.orchestration.engine.tags.TagsService
 import org.linkedin.glu.orchestration.engine.fabric.FabricService
 import org.linkedin.groovy.util.lang.GroovyLangUtils
 import org.linkedin.glu.orchestration.engine.delta.CustomDeltaColumnDefinition
-import org.linkedin.glu.console.filters.UserPreferencesFilters
+import org.linkedin.glu.console.interceptors.UserPreferencesInterceptor
 
 import org.linkedin.glu.provisioner.core.model.PropertySystemFilter
 import org.linkedin.glu.provisioner.core.model.SystemFilter
@@ -946,7 +946,7 @@ public class ConsoleTagLib
       otherNames.each { name ->
         out << "<li>"
         def redirectParams = [:]
-        redirectParams[UserPreferencesFilters.CUSTOM_DELTA_DEFINITION_COOKIE_NAME] = name
+        redirectParams[UserPreferencesInterceptor.CUSTOM_DELTA_DEFINITION_COOKIE_NAME] = name
         redirectParams['session.clear'] = true
         out << cl.link(controller: 'dashboard', action: 'redelta', params: redirectParams) {
           name.encodeAsHTML()

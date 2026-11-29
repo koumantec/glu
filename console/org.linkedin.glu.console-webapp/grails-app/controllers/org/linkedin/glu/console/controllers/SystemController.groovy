@@ -33,15 +33,13 @@ class SystemController extends ControllerBase
   SystemService systemService
   DeltaService deltaService
 
-  def beforeInterceptor = {
-    // we make sure that the fabric is always set before executing any action
-    return ensureCurrentFabric()
-  }
+  // the fabric is always set before executing any action: see CurrentFabricInterceptor
 
   /**
    * Add a single entry to the model
    */
-  def addEntry = {
+  def addEntry()
+  {
     def currentSystem = DbSystemModel.findCurrent(request.fabric)?.systemModel?.clone()
 
     if(currentSystem)
@@ -65,7 +63,8 @@ class SystemController extends ControllerBase
     }
   }
 
-  def delta = {
+  def delta()
+  {
     if(request.system)
     {
       def title = "Fabric [${request.fabric}]"

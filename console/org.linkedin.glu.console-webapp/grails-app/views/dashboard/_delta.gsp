@@ -15,7 +15,7 @@
   - the License.
   --}%
 
-<%@ page import="org.linkedin.glu.console.filters.UserPreferencesFilters; org.linkedin.glu.grails.utils.ConsoleConfig; org.linkedin.glu.agent.tracker.AgentsTracker.AccuracyLevel" %>
+<%@ page import="org.linkedin.glu.console.interceptors.UserPreferencesInterceptor; org.linkedin.glu.grails.utils.ConsoleConfig; org.linkedin.glu.agent.tracker.AgentsTracker.AccuracyLevel" %>
   <table class="table table-bordered xtight-table">
     <tr>
       <th>Model</th>

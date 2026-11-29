@@ -20,5 +20,5 @@ package org.linkedin.glu.console.controllers
  * @author ypujante@linkedin.com */
 class AdminController
 {
-  def index = { }
+  def index() { }
 }

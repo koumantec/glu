@@ -33,6 +33,14 @@ dependencies {
 
   api groovyAll
 
+  // DbCommandExecution / UserCustomDeltaDefinition / LightUserCustomDeltaDefinition are GORM
+  // entities (@grails.gorm.annotation.Entity): the GORM runtime is provided by the console
+  compileOnly platform(spec.external.grailsBom)
+  compileOnly spec.external.gormCore
+  compileOnly spec.external.groovyCallsite
+  testImplementation platform(spec.external.grailsBom)
+  testImplementation spec.external.gormCore
+  testImplementation spec.external.groovyCallsite
   testImplementation spec.external.junit
   testImplementation spec.external.groovyTest
 }

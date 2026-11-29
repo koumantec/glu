@@ -26,11 +26,13 @@ class HelpController extends ControllerBase
 {
   ConsoleConfig consoleConfig
 
-  def index = {
+  def index()
+  {
     // nothing specific to do
   }
 
-  def forum = {
+  def forum()
+  {
     // nothing specific to do
   }
 }

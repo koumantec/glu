@@ -48,19 +48,18 @@ class DbSystemModel
 
   String fabric
   String systemId
-  private String _content
+  /**
+   * the serialized system model (hibernate 5 / GORM 8 use field access: the field must be
+   * named after the property, and the system model is deserialized lazily)
+   */
+  String content
   Integer size
   String name
   String createdBy
 
-  String getContent()
-  {
-    return _content
-  }
-  
   void setContent(String content)
   {
-    _content = content
+    this.content = content
     _systemModel = SERIALIZER.deserialize(content)
     fabric = _systemModel.fabric
     systemId = _systemModel.id
@@ -73,25 +72,27 @@ class DbSystemModel
 
   SystemModel getSystemModel()
   {
+    if(_systemModel == null && content != null)
+      _systemModel = SERIALIZER.deserialize(content)
     return _systemModel
   }
 
   Map getMetadata()
   {
-    return _systemModel.metadata
+    return getSystemModel()?.metadata
   }
 
   void setSystemModel(SystemModel systemModel)
   {
     _systemModel = systemModel
-    _content = SERIALIZER.serialize(systemModel)
+    this.content = SERIALIZER.serialize(systemModel)
     fabric = systemModel.fabric
     systemId = systemModel.id
-    size = _content.size()
+    size = this.content.size()
     name = systemModel.name
   }
 
-  static transients = ['metadata', 'systemModel', '_systemModel', '_content']
+  static transients = ['metadata', 'systemModel', '_systemModel']
 
 
   /**

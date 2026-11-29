@@ -32,11 +32,13 @@ class HomeController extends ControllerBase
   /**
    * Handle "/" URL
    */
-  def slash = {
+  def slash()
+  {
     redirect(controller: 'dashboard', action: 'delta')
   }
 
-  def index = {
+  def index()
+  {
     def subject = SecurityUtils.getSubject()
     def user = User.findByUsername(subject.principal)
     return [roles: user.roles]

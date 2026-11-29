@@ -25,15 +25,13 @@ class DeltaController extends ControllerBase
 {
   DeltaService deltaService
 
-  def beforeInterceptor = {
-    // we make sure that the fabric is always set before executing any action
-    return ensureCurrentFabric()
-  }
+  // the fabric is always set before executing any action: see CurrentFabricInterceptor
 
   /**
    * Delta from
    */
-  def rest_get_delta = {
+  def rest_get_delta()
+  {
     params.expectedModel = request.system
 
     // curl -u "glua:password" "http://localhost:8080/console/rest/v1/glu-dev-1/model/delta?errorsOnly=true"
