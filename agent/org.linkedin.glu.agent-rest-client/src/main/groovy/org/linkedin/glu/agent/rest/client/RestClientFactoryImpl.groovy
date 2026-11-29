@@ -49,21 +49,19 @@ class RestClientFactoryImpl implements RestClientFactory
     {
       case 'http':
         protocol = Protocol.HTTP
-        client = new Client(null,
+        client = new Client(createContext(),
                             [protocol] as List,
                             'org.restlet.ext.jetty.HttpClientHelper') // forcing the jetty client connector
-        client.connectTimeout = connectionTimeout.durationInMilliseconds
         break;
 
       case 'https':
         protocol = Protocol.HTTPS
-        Context context = new Context()
+        Context context = createContext()
         context.attributes['serverURI'] = uri
         context.attributes['sslContext'] = _sslContext
         client = new Client(context,
                             [protocol] as List,
                             HttpsClientHelper.class.name)
-        client.connectTimeout = connectionTimeout.durationInMilliseconds
         break;
 
       default:
@@ -71,6 +69,18 @@ class RestClientFactoryImpl implements RestClientFactory
     }
 
     return client
+  }
+
+  /**
+   * restlet 2.6 removed <code>Client.connectTimeout</code>: the timeout is now a parameter of the
+   * connector (jetty client)
+   */
+  private Context createContext()
+  {
+    Context context = new Context()
+    context.parameters.add('connectTimeout',
+                           String.valueOf(connectionTimeout.durationInMilliseconds))
+    return context
   }
 
   @Override

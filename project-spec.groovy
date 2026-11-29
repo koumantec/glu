@@ -77,6 +77,10 @@ spec.external = [
   restletExtJson: "org.restlet:org.restlet.ext.json:${spec.versions.restlet}",
   restletExtJetty: "org.restlet:org.restlet.ext.jetty:${spec.versions.restlet}",
   sigar: "com.hyperic:sigar:${spec.versions.sigar}",
+  // zookeeper 3.10 references snappy (scope provided in its pom) when writing snapshots
+  snappy: 'org.xerial.snappy:snappy-java:1.1.10.12',
+  // zookeeper 3.10 server metrics (scope provided in its pom), same version as zookeeper's own distribution
+  dropwizardMetrics: 'io.dropwizard.metrics:metrics-core:4.1.12.1',
   slf4j: "org.slf4j:slf4j-api:${spec.versions.slf4j}",
   slf4jLog4j: "org.slf4j:slf4j-reload4j:${spec.versions.slf4j}",
   slf4jJul: "org.slf4j:jul-to-slf4j:${spec.versions.slf4j}",

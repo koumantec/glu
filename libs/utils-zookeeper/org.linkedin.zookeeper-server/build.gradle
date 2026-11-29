@@ -21,6 +21,10 @@ apply plugin: 'glu.cmdline'
 
 dependencies {
   lib spec.external.zookeeper
+  lib spec.external.snappy
+  lib spec.external.dropwizardMetrics
+  // zkCli.sh (commons-cli is scope provided in the zookeeper 3.10 pom)
+  lib spec.external.commonsCli
   lib spec.external.slf4jLog4j
   lib spec.external.log4j
 }

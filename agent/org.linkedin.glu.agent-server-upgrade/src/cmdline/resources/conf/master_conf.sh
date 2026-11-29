@@ -25,10 +25,11 @@ if [ -z "$JAVA_CMD" ]; then
   fi
 fi
 
-JAVA_VER=$("$JAVA_CMD" -version 2>&1 | grep 'java version' | sed 's/java version "\(.*\)\.\(.*\)\..*"/\1\2/; 1q')
-if [ "$JAVA_VER" -lt 17 ]; then
+# major version of the jvm ('java version "1.8.0_x"' => 1, 'openjdk version "25.0.1"' => 25)
+JAVA_VER=$("$JAVA_CMD" -version 2>&1 | grep ' version "' | sed 's/.* version "\([0-9]*\).*/\1/; 1q')
+if [ -z "$JAVA_VER" ] || [ "$JAVA_VER" -lt 25 ]; then
 	echo "### ERROR START ###########"
-	echo "### Java @ $JAVA_CMD too old (required java 1.7)"
+	echo "### Java @ $JAVA_CMD too old (required java 25)"
 	$JAVA_CMD -version
 	echo "### ERROR END   ###########"
   exit 1;
@@ -134,7 +135,7 @@ if [ -z "$JVM_SIZE_NEW" ]; then
   JVM_SIZE_NEW=
 fi
 
-# Perm Generation Sizes (-XX:PermSize -XX:MaxPermSize)
+# Metaspace Sizes (-XX:MetaspaceSize -XX:MaxMetaspaceSize) (PermGen no longer exists since java 8)
 if [ -z "$JVM_SIZE_PERM" ]; then
   JVM_SIZE_PERM=
 fi
@@ -154,7 +155,7 @@ if [ -z "$JVM_GC_LOG" ]; then
   case "$JAVA_CMD_TYPE" in
     'ibm' ) JVM_GC_LOG="-Xverbosegclog:$GC_LOG"
     	    ;;
-    'oracle' ) JVM_GC_LOG="-XX:+PrintGCDateStamps -Xloggc:$GC_LOG"
+    'oracle' ) JVM_GC_LOG="-Xlog:gc*:file=$GC_LOG:time"
     	       ;;
   esac
 
@@ -172,12 +173,12 @@ fi
 
 # Any additional JVM arguments
 if [ -z "$JVM_XTRA_ARGS" ]; then
-  JVM_XTRA_ARGS="-Dsun.security.pkcs11.enable-solaris=false -Djava.awt.headless=true $D_GLU_ZOOKEEPER $D_GLU_AGENT_NAME $D_GLU_AGENT_TAGS $D_GLU_AGENT_HOSTNAME_FACTORY $D_GLU_AGENT_PORT $D_GLU_AGENT_ADDRESS $D_GLU_AGENT_FABRIC -D$GLU_CONFIG_PREFIX.agent.homeDir=$GLU_AGENT_HOME -D$GLU_CONFIG_PREFIX.agent.apps=$GLU_AGENT_APPS -D$GLU_CONFIG_PREFIX.agent.zookeeper.root=$GLU_AGENT_ZOOKEEPER_ROOT"
+  JVM_XTRA_ARGS="-Djava.awt.headless=true $D_GLU_ZOOKEEPER $D_GLU_AGENT_NAME $D_GLU_AGENT_TAGS $D_GLU_AGENT_HOSTNAME_FACTORY $D_GLU_AGENT_PORT $D_GLU_AGENT_ADDRESS $D_GLU_AGENT_FABRIC -D$GLU_CONFIG_PREFIX.agent.homeDir=$GLU_AGENT_HOME -D$GLU_CONFIG_PREFIX.agent.apps=$GLU_AGENT_APPS -D$GLU_CONFIG_PREFIX.agent.zookeeper.root=$GLU_AGENT_ZOOKEEPER_ROOT"
 fi
 
 # Debug arguments to pass to the JVM (when starting with '-d' flag)
 if [ -z "$JVM_DEBUG" ]; then
-  JVM_DEBUG="-Xdebug -Xnoagent -Djava.compiler=NONE -Xrunjdwp:transport=dt_socket,address=8887,server=y,suspend=n"
+  JVM_DEBUG="-agentlib:jdwp=transport=dt_socket,address=*:8887,server=y,suspend=n"
 fi
 
 # Application Info - name, version, instance, etc.

@@ -27,7 +27,7 @@ LIB_DIR=lib
 
 for file in `ls -1 $LIB_DIR/*.jar `; do
   if [ -z "$JVM_CLASSPATH" ]; then
-    JVM_CLASSPATH="-classpath $JAVA_HOME/lib/tools.jar:$file"
+    JVM_CLASSPATH="-classpath $file"
   else
     JVM_CLASSPATH=$JVM_CLASSPATH:$file
   fi

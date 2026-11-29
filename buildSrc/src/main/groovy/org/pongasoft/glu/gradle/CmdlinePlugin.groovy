@@ -20,6 +20,7 @@ package org.pongasoft.glu.gradle
 import org.apache.tools.ant.filters.ReplaceTokens
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.tasks.Delete
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.plugins.BasePlugin
 import org.gradle.api.tasks.bundling.Compression
@@ -52,9 +53,18 @@ class CmdlinePlugin implements Plugin<Project>
     CmdlineExtension ext = project.extensions.create('cmdline', CmdlineExtension, project)
     ext.resourcesConfigurations[lib] = 'lib'
 
+    // always start from an empty folder (otherwise jars removed from the dependencies
+    // would linger in the package)
+    def packageAssembleCleanTask = project.tasks.register('package-assemble-clean', Delete) { t ->
+      t.description = "Deletes the exploded package"
+      t.group = 'cmdline'
+      t.delete { ext.assemblePackageFile }
+    }
+
     def packageAssembleTask = project.tasks.register('package-assemble') { t ->
       t.description = "Assembles the package (exploded)"
       t.group = 'cmdline'
+      t.dependsOn packageAssembleCleanTask
       t.notCompatibleWithConfigurationCache("uses project at execution time")
       t.doLast {
         File assembleDir = ext.assemblePackageFile

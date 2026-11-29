@@ -1,0 +1,3 @@
+moduleName=glu-compat
+moduleVersion=1.0
+extensionClasses=org.linkedin.groovy.util.compat.GluCompatExtension

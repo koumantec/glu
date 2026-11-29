@@ -93,12 +93,12 @@ class IvyURLConnection extends URLConnection
         _files = ant.project.getReference('fetchFromIvy').collect { it.file }
       }
     }
-    connected = true
+    this.@connected = true // groovy 6: protected field of URLConnection (no setter)
   }
 
   void disconnect()
   {
-    connected = false
+    this.@connected = false
     // nothing to do...
   }
 
@@ -109,7 +109,7 @@ class IvyURLConnection extends URLConnection
 
   public InputStream getInputStream()
   {
-    if (!connected)
+    if (!this.@connected)
       connect()
     
     if(_files.size() != 1)

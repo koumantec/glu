@@ -61,7 +61,7 @@ public class TestJettyGluScript extends GluScriptBaseTest
     // now the server should be up and running
     def head = shell.httpHead('http://localhost:9000/cp1/monitor')
     assertEquals(200, head.responseCode)
-    assertEquals('GOOD', head.responseMessage)
+    assertEquals('GOOD', monitorState(head))
 
     // test various values from the deployed script
     assertEquals('running', stateMachineState.currentState)
@@ -129,7 +129,7 @@ public class TestJettyGluScript extends GluScriptBaseTest
     // now the server should be up and running
     def head = shell.httpHead('http://localhost:9000/cp1/monitor')
     assertEquals(200, head.responseCode)
-    assertEquals('GOOD', head.responseMessage)
+    assertEquals('GOOD', monitorState(head))
 
     assertEquals('running', stateMachineState.currentState)
     assertNull(stateMachineState.error)
@@ -145,7 +145,7 @@ public class TestJettyGluScript extends GluScriptBaseTest
     // now the monitor servlet returns BUSY
     head = shell.httpHead('http://localhost:9000/cp1/monitor')
     assertEquals(503, head.responseCode)
-    assertEquals('BUSY', head.responseMessage)
+    assertEquals('BUSY', monitorState(head))
 
     // state machine is still running but some apps are in error
     assertEquals('running', stateMachineState.currentState)
@@ -179,7 +179,7 @@ public class TestJettyGluScript extends GluScriptBaseTest
     // everything should be back to normal
     head = shell.httpHead('http://localhost:9000/cp1/monitor')
     assertEquals(200, head.responseCode)
-    assertEquals('GOOD', head.responseMessage)
+    assertEquals('GOOD', monitorState(head))
 
     assertEquals('running', stateMachineState.currentState)
     assertNull(stateMachineState.error)
@@ -190,5 +190,14 @@ public class TestJettyGluScript extends GluScriptBaseTest
     shouldFail(ConnectException) {
       shell.httpHead('http://localhost:9000/cp1/monitor')
     }
+  }
+
+  /**
+   * jetty 12 no longer sends custom reason phrases => the state comes from the X-glu-monitoring header
+   */
+  private static String monitorState(Map head)
+  {
+    def header = head.headers?.find { k, v -> k?.equalsIgnoreCase('X-glu-monitoring') }?.value
+    return header ? header[0].toString().tokenize(' ')[0] : head.responseMessage
   }
 }

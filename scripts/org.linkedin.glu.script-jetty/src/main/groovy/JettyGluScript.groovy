@@ -22,14 +22,18 @@ import org.linkedin.glu.agent.api.ShellExecException
  * how to write a glu script.
  *
  * <p>
- * This glu script has been tested with jetty v7.2.2.v20101205
+ * This glu script has been tested with jetty 12.1 (<code>jetty-home</code> distribution). It uses
+ * the jetty 12 'home/base' layout: the distribution is installed (untouched) under
+ * <code>mountPoint/jetty-home</code> and the configuration/webapps live under
+ * <code>mountPoint/jetty-base</code>. Webapps are deployed in the <code>ee10</code> (jakarta
+ * servlet 6) environment.
  *
  * <p>
  * This glu script uses the following <code>initParameters</code>:
  * <ul>
  * <li>
  * skeleton: a url pointing to where the tar ball for jetty is located. Required.
- * Example: http://repo2.maven.org/maven2/org/eclipse/jetty/jetty-distribution/7.2.2.v20101205/jetty-distribution-7.2.2.v20101205.tar.gz
+ * Example: https://repo1.maven.org/maven2/org/eclipse/jetty/jetty-home/12.1.15/jetty-home-12.1.15.tar.gz
  * Note that in production, you should not point to this distribution directly but instead point to a local repo.
  * </li>
  * <li>
@@ -62,7 +66,7 @@ import org.linkedin.glu.agent.api.ShellExecException
  * <pre>
  * "initParameters": {
  *  "port": 9000,
- *  "skeleton": "http://localhost:8080/glu/repository/tgzs/jetty-distribution-7.2.2.v20101205.tar.gz",
+ *  "skeleton": "http://localhost:8080/glu/repository/tgzs/jetty-home-12.1.15.tar.gz",
  *  "webapps": [
  *    {
  *      "contextPath": "/cp1",
@@ -97,6 +101,8 @@ class JettyGluScript
   // this @script.version@ is replaced at build time
   def version = '@script.version@'
   def serverRoot
+  def jettyHome
+  def jettyBase
   def serverCmd
   def logsDir
   def serverLog
@@ -125,19 +131,22 @@ class JettyGluScript
     def jettySkeleton = shell.fetch(params.skeleton)
     def distribution = shell.untar(jettySkeleton)
     shell.rmdirs(mountPoint)
-    serverRoot = shell.mv(shell.ls(distribution)[0], mountPoint)
+    serverRoot = shell.mkdirs(mountPoint)
+
+    // jetty 12: JETTY_HOME (the distribution, never modified) / JETTY_BASE (the instance)
+    jettyHome = shell.mv(shell.ls(distribution)[0], serverRoot.'jetty-home')
+    jettyBase = shell.mkdirs(serverRoot.'jetty-base')
+    shell.mkdirs(jettyBase.'start.d')
+    shell.mkdirs(jettyBase.'webapps')
+    shell.mkdirs(jettyBase.'wars')
 
     // assigning variables
-    logsDir = serverRoot.'logs'
-    serverLog = logsDir.'start.log'
+    logsDir = shell.mkdirs(jettyBase.'logs')
+    serverLog = logsDir.'jetty-start.log'
     gcLog = logsDir.'gc.log'
 
-    // the tar ball contains some default contexts and webapps that we don't want
-    shell.rmdirs(serverRoot.'contexts')
-    shell.rmdirs(serverRoot.'webapps')
-
     // make sure all bin/*.sh files are executable
-    shell.ls(serverRoot.bin) {
+    shell.ls(jettyHome.bin) {
       include(name: '*.sh')
     }.each { shell.chmodPlusX(it) }
 
@@ -177,8 +186,9 @@ class JettyGluScript
 
     shell.exec("${serverCmd} start > /dev/null 2>&1 &")
 
-    // we wait for the process to be started (should be quick)
-    shell.waitFor(timeout: '5s', heartbeat: '250') {
+    // we wait for the process to be started (should be quick... but jetty 12 start.jar resolves
+    // the modules before forking the server jvm)
+    shell.waitFor(timeout: '30s', heartbeat: '250') {
       doSetPid(isProcessUp())
     }
 
@@ -304,20 +314,20 @@ class JettyGluScript
 
   private def configureServer = {
     port = (params.port ?: 8080) as int
-    def c = []
-    c << DEFAULT_JETTY_CONFIG
-    c << '--pre=etc/jetty-logging.xml'
-    c << '--daemon'
-    c << '\n' // forces an empty line
-    shell.saveContent(serverRoot.'start.ini', c.join('\n'))
 
-    String javaOptions = "-Djetty.port=${port} -Xloggc:${gcLog.file} -XX:+PrintGCDateStamps -Dcom.sun.management.jmxremote"
+    shell.saveContent(jettyBase.'start.d/glu.ini', DEFAULT_JETTY_CONFIG, ['jetty.port': port])
+
+    // -Xloggc / -XX:+PrintGCDateStamps were removed in jdk 9+ => unified logging
+    // (jetty 12 jetty.sh requires a value for every system property)
+    String javaOptions = "-Xlog:gc*:file=${gcLog.file}:time -Dcom.sun.management.jmxremote=true"
 
     serverCmd = shell.saveContent(serverRoot.'bin/jetty-ctl.sh',
                                   DEFAULT_JETTY_CTL, [
                                   'java.options': javaOptions,
+                                  'jetty.home': jettyHome.file,
+                                  'jetty.base': jettyBase.file,
                                   'jetty.run': logsDir.file,
-                                  'jetty.sh': serverRoot.'bin/jetty.sh'.file
+                                  'jetty.sh': jettyHome.'bin/jetty.sh'.file
                                   ])
 
     shell.chmodPlusX(serverCmd)
@@ -358,9 +368,9 @@ class JettyGluScript
     String contextPath = (webapp.contextPath ?: '/').toString()
     String name = contextPath.replace('/', '_')
 
-    def war = shell.fetch(webapp.war, serverRoot."wars/${name}.war")
+    def war = shell.fetch(webapp.war, jettyBase."wars/${name}.war")
 
-    def context = shell.saveContent(serverRoot."contexts/${name}.xml",
+    def context = shell.saveContent(jettyBase."webapps/${name}.xml",
                                     WAR_CONTEXT,
                                     ['war.localWar': war.file.canonicalPath,
                                     'war.contextPath': contextPath])
@@ -405,7 +415,7 @@ class JettyGluScript
               break
 
             case 503:
-              if(head.responseMessage == 'BUSY')
+              if(getMonitorState(head) == 'BUSY')
                 failedWebapps[contextPath] = 'busy'
               else
                 failedWebapps[contextPath] = 'dead'
@@ -425,6 +435,19 @@ class JettyGluScript
     }
 
     return failedWebapps
+  }
+
+  /**
+   * Jetty 12 (servlet 6) does not send custom HTTP reason phrases anymore, so the state of the
+   * webapp is read from the <code>X-glu-monitoring</code> header (format: <code>STATE [description]</code>)
+   * and only falls back on the reason phrase.
+   */
+  static String getMonitorState(Map head)
+  {
+    def header = head.headers?.find { k, v -> k?.equalsIgnoreCase('X-glu-monitoring') }?.value
+    if(header)
+      return header[0].toString().tokenize(' ')[0]
+    return head.responseMessage
   }
 
   /**
@@ -556,21 +579,22 @@ class JettyGluScript
   }
 
   static String DEFAULT_JETTY_CTL = """#!/bin/bash
-JAVA_OPTIONS="@java.options@" JETTY_RUN="@jetty.run@" @jetty.sh@ "\$@"
+JAVA_OPTIONS="@java.options@" JETTY_HOME="@jetty.home@" JETTY_BASE="@jetty.base@" JETTY_RUN="@jetty.run@" @jetty.sh@ "\$@"
 """
 
-  static String DEFAULT_JETTY_CONFIG = """
-OPTIONS=Server,jsp,jmx,resources,websocket,ext
-etc/jetty.xml
-etc/jetty-deploy.xml
-etc/jetty-webapps.xml
-etc/jetty-contexts.xml
+  // jetty 12 modules enabled in the jetty base (ee10 = jakarta servlet 6)
+  // note: the property must come first, otherwise it would only apply to the ee10 environment
+  static String DEFAULT_JETTY_CONFIG = """jetty.http.port=@jetty.port@
+--module=server
+--module=http
+--module=jmx
+--module=ee10-deploy
+--module=ee10-jsp
 """
 
-  static String WAR_CONTEXT = """<?xml version="1.0"  encoding="ISO-8859-1"?>
-<!DOCTYPE Configure PUBLIC "-//Mort Bay Consulting//DTD Configure//EN" "http://jetty.eclipse.org/configure.dtd">
-<Configure class="org.eclipse.jetty.webapp.WebAppContext">
-  <Call class="org.eclipse.jetty.util.log.Log" name="debug"><Arg>Configure war=@war.localWar@ contextPath=@war.contextPath@</Arg></Call>
+  static String WAR_CONTEXT = """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "https://jetty.org/configure_10_0.dtd">
+<Configure class="org.eclipse.jetty.ee10.webapp.WebAppContext">
   <Set name="contextPath">@war.contextPath@</Set>
   <Set name="war">@war.localWar@</Set>
 </Configure>

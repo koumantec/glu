@@ -24,6 +24,12 @@ package org.linkedin.glu.orchestration.engine.delta
 // was @grails.persistence.Entity (GORM mapping now belongs to the console, see MIGRATION.md)
 class LightUserCustomDeltaDefinition
 {
+  /**
+   * id and version used to be injected by the (grails) <code>@Entity</code> AST transformation
+   */
+  Long id
+  Long version
+
   static constraints = {
     name(nullable: false)
     description(nullable: true)

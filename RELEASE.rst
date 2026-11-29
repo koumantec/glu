@@ -14,6 +14,22 @@ Release Notes (Latest)
 
      * Make sure to check the :doc:`Migration Guide <migration-guide>` for tips on how to upgrade glu.
 
+.. _glu-6.0.0:
+
+6.0.0 (unreleased)
+------------------
+
+Technical platform migration (see ``MIGRATION.md`` at the root of the repository for details):
+
+* Java 25 (was 1.7)
+* Groovy 6.0.0 (was 2.4.3)
+* Jetty 12 (``jetty-home`` 12.1.15 for the glu jetty script, 12.0 embedded in the agent via Restlet 2.6.1)
+* ZooKeeper 3.10.0 (was 3.4.6)
+* Gradle 9.9.3 (was 2.3), Restlet 2.6.1, slf4j 2 / reload4j, ``jakarta.servlet`` 6.1
+
+.. warning::
+   The console (Grails 2.5) is not part of this release yet: it will be migrated separately.
+
 .. _glu-5.6.1:
 
 5.6.1 (2015/06/02)

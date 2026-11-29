@@ -99,7 +99,8 @@ restart)
     $0 start ${@}
     ;;
 status)
-    STAT=`echo stat | nc localhost $(grep clientPort $ZOOCFG | sed -e 's/.*=//') 2> /dev/null| grep Mode`
+    # 'stat' is no longer whitelisted by default since ZooKeeper 3.5 ('srvr' is)
+    STAT=`echo srvr | nc localhost $(grep clientPort $ZOOCFG | sed -e 's/.*=//') 2> /dev/null| grep Mode`
     if [ "x$STAT" = "x" ]
     then
         echo "Error contacting service. It is probably not running." 

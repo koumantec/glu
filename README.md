@@ -28,6 +28,17 @@ glu takes a very **declarative** approach, in which you describe/model what you 
 
 Check the rest of the [documentation](http://pongasoft.github.io/glu/docs/latest/html/index.html) for more details (including  screenshots and diagrams).
 
+Building
+========
+
+glu 6.0.0 requires **Java 25** (Groovy 6.0.0, Jetty 12, ZooKeeper 3.10.0, Gradle 9 via the wrapper):
+
+```bash
+./gradlew test package
+```
+
+See [MIGRATION.md](MIGRATION.md) for the details of the migration from glu 5.x (in French).
+
 Quick Links
 ===========
 

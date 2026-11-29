@@ -25,6 +25,7 @@ dependencies {
   api project(spec.internal.utilsMiscCore)
   api spec.external.slf4j
   api spec.external.zookeeper
+  runtimeOnly spec.external.snappy
 
   testImplementation groovyAll
   testImplementation spec.external.groovyTest

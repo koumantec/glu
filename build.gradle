@@ -92,6 +92,8 @@ allprojects {
     exclude group: 'log4j', module: 'log4j'
     exclude group: 'org.slf4j', module: 'slf4j-log4j12'
     exclude group: 'ch.qos.logback'
+    // brought by restlet ext.jetty: a second slf4j provider which would win over slf4j-reload4j (log4j.xml ignored)
+    exclude group: 'org.eclipse.jetty', module: 'jetty-slf4j-impl'
     resolutionStrategy {
       // this is to force JUnit to a consistent version
       force spec.external.junit
