@@ -73,11 +73,7 @@ start()
     fi
   done
 
-  if [ -z "$JVM_CLASSPATH" ]; then
-    JVM_CLASSPATH="-classpath $JAVA_HOME/lib/tools.jar"
-  else
-    JVM_CLASSPATH=$JVM_CLASSPATH:$JAVA_HOME/lib/tools.jar
-  fi
+  # note: $JAVA_HOME/lib/tools.jar no longer exists since java 9
 
   # Java Tuning Options (heap & generations sizes; GC tuning)
   JVM_TUNING_OPTIONS="$JVM_SIZE $JVM_SIZE_NEW $JVM_SIZE_PERM $JVM_GC_TYPE $JVM_GC_OPTS $JVM_GC_LOG"

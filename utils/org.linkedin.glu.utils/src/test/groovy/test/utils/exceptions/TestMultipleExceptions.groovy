@@ -16,6 +16,7 @@
 
 package test.utils.exceptions
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.utils.exceptions.MultipleExceptions
 
 /**

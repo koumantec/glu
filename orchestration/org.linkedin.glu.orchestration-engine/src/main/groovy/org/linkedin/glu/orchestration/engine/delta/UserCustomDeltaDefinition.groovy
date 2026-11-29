@@ -16,15 +16,20 @@
 
 package org.linkedin.glu.orchestration.engine.delta
 
-import grails.persistence.Entity
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
  * @author yan@pongasoft.com */
-@Entity
+// was @grails.persistence.Entity (GORM mapping now belongs to the console, see MIGRATION.md)
 class UserCustomDeltaDefinition
 {
+  /**
+   * id and version used to be injected by the (grails) <code>@Entity</code> AST transformation
+   */
+  Long id
+  Long version
+
   public static final String MODULE = UserCustomDeltaDefinition.class.getName ();
   public static final Logger log = LoggerFactory.getLogger(MODULE);
 

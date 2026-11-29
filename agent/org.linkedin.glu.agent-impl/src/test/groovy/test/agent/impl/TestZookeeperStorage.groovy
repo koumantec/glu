@@ -18,6 +18,7 @@
 
 package test.agent.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.impl.zookeeper.ZooKeeperStorage
 import org.linkedin.glu.agent.api.MountPoint
 import org.apache.zookeeper.KeeperException
@@ -157,7 +158,8 @@ class TestZookeeperStorage extends GroovyTestCase
     storage.storeState(abd, state)
 
     // we make sure that ab was not added but abd was
-    assertEquals([abc, abd], storage.getMountPoints())
+    // (zookeeper does not guarantee the order of children)
+    assertEquals([abc, abd], storage.getMountPoints().sort())
 
     // ephemeral node should survive stop/restart of zookeeper itself
     data = p.getZKStringData('/')
@@ -177,7 +179,7 @@ class TestZookeeperStorage extends GroovyTestCase
     storage = new ZooKeeperStorage(c, p)
 
     // the mountpoints should still be there
-    assertEquals([abc, abd], storage.getMountPoints())
+    assertEquals([abc, abd], storage.getMountPoints().sort())
 
     // on the other end the agent.properties are gone because it is an ephemeral node
     shouldFail(KeeperException.NoNodeException) { p.getZKStringData('/') }

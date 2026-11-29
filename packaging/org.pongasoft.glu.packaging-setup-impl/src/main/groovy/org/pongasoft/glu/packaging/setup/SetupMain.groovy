@@ -15,6 +15,7 @@
  */
 package org.pongasoft.glu.packaging.setup
 
+import groovy.cli.commons.CliBuilder
 import org.linkedin.glu.groovy.utils.shell.Shell
 import org.linkedin.glu.groovy.utils.shell.ShellImpl
 import org.linkedin.groovy.util.config.Config

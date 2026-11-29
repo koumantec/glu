@@ -16,8 +16,8 @@
 
 package org.linkedin.glu.samples.webapp;
 
-import javax.servlet.ServletContextEvent;
-import javax.servlet.ServletContextListener;
+import jakarta.servlet.ServletContextEvent;
+import jakarta.servlet.ServletContextListener;
 
 /**
  * @author yan@pongasoft.com

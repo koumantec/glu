@@ -135,10 +135,11 @@ if [ -z "$JAVA_CMD" ]; then
   fi
 fi
 
-JAVA_VER=$("$JAVA_CMD" -version 2>&1 | grep 'java version' | sed 's/java version "\(.*\)\.\(.*\)\..*"/\1\2/; 1q')
-if [ "$JAVA_VER" -lt 17 ]; then
+# major version of the jvm ('java version "1.8.0_x"' => 1, 'openjdk version "25.0.1"' => 25)
+JAVA_VER=$("$JAVA_CMD" -version 2>&1 | grep ' version "' | sed 's/.* version "\([0-9]*\).*/\1/; 1q')
+if [ -z "$JAVA_VER" ] || [ "$JAVA_VER" -lt 25 ]; then
 	echo "### ERROR START ###########"
-	echo "### Java @ $JAVA_CMD too old (required java 1.7)"
+	echo "### Java @ $JAVA_CMD too old (required java 25)"
 	$JAVA_CMD -version
 	echo "### ERROR END   ###########"
   exit 1;

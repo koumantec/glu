@@ -17,6 +17,7 @@
 
 package test.agent.api
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.api.DuplicateMountPointException
 import org.linkedin.glu.agent.api.MountPoint
 import org.linkedin.glu.agent.api.NoSuchActionException
@@ -33,7 +34,7 @@ import org.linkedin.glu.agent.api.TimeOutException
 /**
  * @author yan@pongasoft.com
  */
-def class TestExceptions extends GroovyTestCase
+class TestExceptions extends GroovyTestCase
 {
   /**
    * Test for issue: glu-235: in agent => java.lang.IllegalStateException: Can't overwrite cause

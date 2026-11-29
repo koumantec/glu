@@ -16,6 +16,7 @@
 
 package test.agent.server
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.groovy.utils.GluGroovyLangUtils
 
 /**

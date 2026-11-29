@@ -42,7 +42,7 @@ import org.linkedin.glu.groovy.utils.concurrent.FutureExecution
  *
  * @author ypujante@linkedin.com
  */
-def class ScriptNode implements Shutdownable, Startable, GluScript
+class ScriptNode implements Shutdownable, Startable, GluScript
 {
   private final ScriptState _scriptState
   private final ScriptExecution _scriptExecution

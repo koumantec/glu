@@ -66,7 +66,7 @@ class ShellExec
    */
   public static def buildCommandLine(def commandLine)
   {
-    if(commandLine instanceof List<String>)
+    if(commandLine instanceof List)
       commandLine
     else
       ['bash', '-c', commandLine.toString()]

@@ -17,6 +17,7 @@
 
 package test.commands.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.commands.impl.CommandExecution
 import org.linkedin.glu.commands.impl.CommandStreamStorage
 import org.linkedin.glu.commands.impl.GluCommandFactory

@@ -44,7 +44,7 @@ import org.linkedin.glu.groovy.utils.concurrent.FutureExecution
  *
  * @author ypujante@linkedin.com
  */
-def class ScriptManagerImpl implements ScriptManager
+class ScriptManagerImpl implements ScriptManager
 {
   public static final String MODULE = ScriptManagerImpl.class.getName();
   public static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MODULE);

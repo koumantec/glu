@@ -26,7 +26,7 @@ import org.linkedin.glu.groovy.util.state.DefaultStateMachine
  *
  * @author ypujante@linkedin.com
  */
-def class StateMachineFactoryImpl
+class StateMachineFactoryImpl
 {
   /**
    * Look for a properties called stateMachine on the script to determine the transitions

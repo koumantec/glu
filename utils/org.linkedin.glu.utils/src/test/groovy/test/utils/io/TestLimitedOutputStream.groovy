@@ -16,6 +16,7 @@
 
 package test.utils.io
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.utils.io.LimitedOutputStream
 
 /**

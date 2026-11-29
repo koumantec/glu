@@ -16,6 +16,7 @@
 
 package test.orchestration.engine.plugins
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.groovy.utils.plugins.PluginServiceImpl
 
 /**

@@ -16,6 +16,7 @@
 
 package test.orchestration.engine.commands
 
+import groovy.test.GroovyTestCase
 import groovy.mock.interceptor.MockFor
 import org.linkedin.glu.commands.impl.MemoryCommandExecutionIOStorage
 import org.linkedin.glu.groovy.utils.io.StreamType

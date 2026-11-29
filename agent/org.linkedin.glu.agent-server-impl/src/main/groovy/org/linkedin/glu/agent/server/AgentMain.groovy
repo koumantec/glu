@@ -616,7 +616,7 @@ class AgentMain implements LifecycleListener, Configurable
       params.add('truststorePath', truststore.path)
       params.add('truststorePassword', getPassword(_config, "${prefix}.agent.truststorePassword"))
 
-      params.add('sslContextFactory', 'org.restlet.ext.ssl.DefaultSslContextFactory')
+      params.add('sslContextFactory', 'org.restlet.engine.ssl.DefaultSslContextFactory')
 
       params.add('needClientAuthentication', 'true')
 

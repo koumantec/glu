@@ -18,6 +18,7 @@
 
 package test.agent.tracker
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.api.MountPoint
 import org.linkedin.glu.agent.tracker.AgentsTracker
 import org.linkedin.glu.agent.tracker.AgentsTrackerImpl

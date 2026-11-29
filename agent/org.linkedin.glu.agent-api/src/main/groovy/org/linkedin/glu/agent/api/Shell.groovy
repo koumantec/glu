@@ -22,7 +22,7 @@ import org.linkedin.util.io.resource.Resource
 /**
  * Contains shell related methods. Accessible in any script under the variable <code>shell</code>.
  */
-def interface Shell
+interface Shell
 {
   /**
    * the root of the file system used by this shell. All files created or returned by

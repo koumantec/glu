@@ -16,6 +16,7 @@
 
 package test.setup
 
+import groovy.test.GroovyTestCase
 import junit.framework.AssertionFailedError
 import org.linkedin.glu.groovy.utils.shell.Shell
 import org.linkedin.glu.groovy.utils.shell.ShellImpl

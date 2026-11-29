@@ -28,7 +28,7 @@ import org.linkedin.glu.agent.impl.storage.AgentProperties
  *
  * @author ypujante@linkedin.com
  */
-def class ShellImpl extends org.linkedin.glu.groovy.utils.shell.ShellImpl implements Shell
+class ShellImpl extends org.linkedin.glu.groovy.utils.shell.ShellImpl implements Shell
 {
   public static final String MODULE = ShellImpl.class.getName();
   public static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MODULE);

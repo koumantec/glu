@@ -16,6 +16,7 @@
 
 package test.orchestration.engine.tags
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.orchestration.engine.tags.TagsService
 
 /**

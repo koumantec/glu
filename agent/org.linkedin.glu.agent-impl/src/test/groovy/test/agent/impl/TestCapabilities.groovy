@@ -18,6 +18,7 @@
 
 package test.agent.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.api.ShellExecException
 import org.linkedin.glu.agent.impl.capabilities.ShellImpl
 import org.linkedin.glu.agent.impl.storage.AgentProperties
@@ -53,7 +54,8 @@ class TestCapabilities extends GroovyTestCase
       {
         assertEquals(127, e.res)
         assertEquals('', e.stringOutput)
-        String shellScriptError = 'bash: /non/existent/666: No such file or directory'
+        // the exact message depends on the bash version (bash 5.1+ adds 'line 1: ')
+        String shellScriptError = ['bash', '-c', '/non/existent/666'].execute().err.text.trim()
         assertEquals(shellScriptError, e.stringError)
         assertEquals('Error while executing command /non/existent/666: res=127 - output= - error='
                      + shellScriptError,

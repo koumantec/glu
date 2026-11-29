@@ -24,7 +24,7 @@ import org.linkedin.glu.agent.impl.state.StateMachineFactoryImpl
 /**
  * @author ypujante@linkedin.com
  */
-def class MOPImpl implements MOP
+class MOPImpl implements MOP
 {
   private def _scriptWrapper
   private def _stateMachineFactory

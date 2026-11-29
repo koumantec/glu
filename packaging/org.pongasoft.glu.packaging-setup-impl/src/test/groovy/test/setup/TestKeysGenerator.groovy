@@ -16,6 +16,7 @@
 
 package test.setup
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.groovy.utils.shell.Shell
 import org.linkedin.glu.groovy.utils.shell.ShellImpl
 import org.pongasoft.glu.packaging.setup.KeysGenerator

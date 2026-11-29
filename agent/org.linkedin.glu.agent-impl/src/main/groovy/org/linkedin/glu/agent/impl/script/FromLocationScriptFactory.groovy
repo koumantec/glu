@@ -24,7 +24,7 @@ package org.linkedin.glu.agent.impl.script
  *
  * @author ypujante@linkedin.com
  */
-def class FromLocationScriptFactory implements ScriptFactory, Serializable
+class FromLocationScriptFactory implements ScriptFactory, Serializable
 {
   private static final long serialVersionUID = 1L;
 

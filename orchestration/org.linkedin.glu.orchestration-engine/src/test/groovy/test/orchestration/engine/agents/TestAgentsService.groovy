@@ -16,6 +16,7 @@
 
 package test.orchestration.engine.agents
 
+import groovy.test.GroovyTestCase
 import org.apache.zookeeper.data.Stat
 import org.linkedin.glu.agent.api.MountPoint
 import org.linkedin.glu.agent.tracker.AgentsTracker

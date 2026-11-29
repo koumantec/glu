@@ -16,6 +16,7 @@
 
 package test.utils.jvm
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.groovy.utils.collections.GluGroovyCollectionUtils
 import org.linkedin.glu.groovy.utils.jvm.JVMInfo
 
@@ -65,6 +66,11 @@ public class TestJVMInfo extends GroovyTestCase
     assertEquals("java version \"jv\"\njrn (build jrv)\njvn (build jvv, jvi)",
                  JVMInfo.getJVMInfoString(map))
 
-    assertEquals("java -version".execute().err.text.trim(), JVMInfo.getJVMInfoString())
+    // the first line of 'java -version' depends on the vendor ('java version' vs
+    // 'openjdk version' + release date) and the JVM may print 'Picked up ...' lines first
+    def javaVersion = "java -version".execute().err.text.readLines().findAll { !it.startsWith('Picked up') }
+    def jvmInfo = JVMInfo.getJVMInfoString().readLines()
+    assertTrue(javaVersion[0].contains("\"${System.getProperty('java.version')}\""))
+    assertEquals(javaVersion.drop(1), jvmInfo.drop(1))
   }
 }

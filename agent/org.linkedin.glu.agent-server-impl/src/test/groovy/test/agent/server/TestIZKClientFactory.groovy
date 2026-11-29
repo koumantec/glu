@@ -17,6 +17,7 @@
 
 package test.agent.server
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.server.IZKClientFactory
 import org.restlet.data.Status
 import org.linkedin.groovy.util.io.fs.FileSystemImpl

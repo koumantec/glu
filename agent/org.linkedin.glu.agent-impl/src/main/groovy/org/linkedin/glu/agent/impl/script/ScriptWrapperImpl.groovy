@@ -26,7 +26,7 @@ import org.linkedin.groovy.util.state.StateMachine
  *
  * @author ypujante@linkedin.com
  */
-def class ScriptWrapperImpl
+class ScriptWrapperImpl
 {
   def static scriptWrapper = { args ->
     def script = args.script

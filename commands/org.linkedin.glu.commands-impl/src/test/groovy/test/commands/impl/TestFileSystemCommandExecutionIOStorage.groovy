@@ -16,6 +16,7 @@
 
 package test.commands.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.commands.impl.FileSystemCommandExecutionIOStorage
 import org.linkedin.util.clock.SettableClock
 import org.linkedin.glu.groovy.utils.GluGroovyLangUtils

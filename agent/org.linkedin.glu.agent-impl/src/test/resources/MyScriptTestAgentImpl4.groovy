@@ -18,7 +18,7 @@
 /**
  * This script is external entirely and will be referenced through a location.
  */
-def class MyScriptTestAgentImpl4
+class MyScriptTestAgentImpl4
 {
   def file
   def originalLocation

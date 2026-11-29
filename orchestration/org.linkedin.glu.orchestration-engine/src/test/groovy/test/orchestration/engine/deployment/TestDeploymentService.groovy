@@ -16,6 +16,7 @@
 
 package test.orchestration.engine.deployment
 
+import groovy.test.GroovyTestCase
 import java.util.concurrent.Executors
 import org.linkedin.glu.orchestration.engine.deployment.DeploymentServiceImpl
 import org.linkedin.glu.orchestration.engine.deployment.DeploymentStorage

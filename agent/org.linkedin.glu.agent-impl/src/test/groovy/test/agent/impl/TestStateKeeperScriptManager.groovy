@@ -16,6 +16,7 @@
 
 package test.agent.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.api.MountPoint
 import org.linkedin.glu.agent.impl.capabilities.MOPImpl
 import org.linkedin.glu.agent.impl.capabilities.ShellImpl

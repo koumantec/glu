@@ -16,6 +16,7 @@
 
 package test.orchestration.engine.planner
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.orchestration.engine.planner.impl.PlannerImpl
 import org.linkedin.glu.provisioner.plan.api.IPlanBuilder
 import org.linkedin.glu.provisioner.plan.api.IStep.Type

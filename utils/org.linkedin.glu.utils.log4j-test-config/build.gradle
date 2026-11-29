@@ -15,9 +15,9 @@
  */
 
 apply plugin: 'java'
-apply plugin: 'org.linkedin.release'
+apply plugin: 'glu.release'
 
 dependencies {
-  runtime spec.external.slf4jLog4j
-  runtime spec.external.log4j
+  runtimeOnly spec.external.slf4jLog4j
+  runtimeOnly spec.external.log4j
 }

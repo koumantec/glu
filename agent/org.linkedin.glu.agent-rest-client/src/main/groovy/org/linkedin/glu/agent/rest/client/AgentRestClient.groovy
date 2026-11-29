@@ -34,6 +34,7 @@ import org.linkedin.groovy.util.rest.RestException
 import org.linkedin.util.io.PathUtils
 import org.restlet.Uniform
 import org.restlet.data.MediaType
+import org.restlet.data.Method
 import org.restlet.data.Reference
 import org.restlet.data.Status
 import org.restlet.ext.json.JsonRepresentation
@@ -604,6 +605,11 @@ class AgentRestClient implements Agent
 
   private <T> T extractRepresentation(ClientResource clientResource, Representation representation)
   {
+    // HEAD responses never have a body (the jetty connector used since restlet 2.6 still exposes
+    // the media type of the response)
+    if(clientResource.request?.method == Method.HEAD)
+      return (T) clientResource.status
+
     switch(representation?.mediaType)
     {
       case MediaType.APPLICATION_JSON:

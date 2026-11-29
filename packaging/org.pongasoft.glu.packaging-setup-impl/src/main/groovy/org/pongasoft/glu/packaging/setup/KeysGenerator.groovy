@@ -151,6 +151,7 @@ public class KeysGenerator
         'keytool',
         '-noprompt',
         '-genkey',
+        '-storetype', 'JKS', // since jdk 9 the default is PKCS12 which does not support a key password different from the store password
         '-alias', 'agent',
         '-keystore', agentKeyStore.file.canonicalPath,
         '-storepass', getPasswords().agentKeyStore,
@@ -208,6 +209,7 @@ public class KeysGenerator
             'keytool',
             '-noprompt',
             '-import',
+            '-storetype', 'JKS', // since jdk 9 the default is PKCS12 which does not support a key password different from the store password
             '-alias', 'agent',
             '-keystore', agentTrustStore.file.canonicalPath,
             '-storepass', getPasswords().agentTrustStore,
@@ -249,6 +251,7 @@ public class KeysGenerator
         'keytool',
         '-noprompt',
         '-genkey',
+        '-storetype', 'JKS', // since jdk 9 the default is PKCS12 which does not support a key password different from the store password
         '-alias', 'console',
         '-keystore', consoleKeyStore.file.canonicalPath,
         '-storepass', getPasswords().consoleKeyStore,
@@ -307,6 +310,7 @@ public class KeysGenerator
             'keytool',
             '-noprompt',
             '-import',
+            '-storetype', 'JKS', // since jdk 9 the default is PKCS12 which does not support a key password different from the store password
             '-alias', 'console',
             '-keystore', consoleTruststore.file.canonicalPath,
             '-storepass', getPasswords().consoleTrustStore,

@@ -19,21 +19,21 @@ configurations {
 }
 
 dependencies {
-  jetty spec.external.jettyPackage
+  jetty spec.external.jettyHomePackage
 }
-
-// fetching jetty (the skeleton)
-def jettyArchive = configurations.jetty.resolve().toList()[0]
 
 // compiling the sample app to deploy in jetty
 def sampleWebappProject = evaluationDependsOn(':samples:org.linkedin.glu.samples.sample-webapp')
-File sampleWebapp = sampleWebappProject.tasks.getByPath('war').archivePath
+def sampleWebapp = sampleWebappProject.tasks.named('war').flatMap { it.archiveFile }
 
 // providing the values to the test
-test {
-  systemProperties = [skeleton: jettyArchive,
-                      war: sampleWebapp.canonicalPath]
-  jvmArgs = ["-Dlog4j.configuration=file:${new File(rootDir, 'agent/org.linkedin.glu.agent-server-upgrade/src/cmdline/resources/conf/log4j.xml').canonicalPath}"]
+tasks.named('test', Test).configure {
+  dependsOn(configurations.jetty)
+  dependsOn(sampleWebappProject.tasks.named('war'))
+  def jettyFiles = configurations.jetty
+  doFirst {
+    systemProperty 'skeleton', jettyFiles.singleFile.canonicalPath
+    systemProperty 'war', sampleWebapp.get().asFile.canonicalPath
+  }
+  jvmArgs "-Dlog4j.configuration=file:${new File(rootDir, 'agent/org.linkedin.glu.agent-server-upgrade/src/cmdline/resources/conf/log4j.xml').canonicalPath}"
 }
-
-tasks.'test'.dependsOn(sampleWebappProject.tasks.getByPath('war'))

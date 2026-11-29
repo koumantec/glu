@@ -15,19 +15,11 @@
  * the License.
  */
 
-apply plugin: 'org.linkedin.cmdline'
-apply plugin: 'org.linkedin.release'
+apply plugin: 'glu.cmdline'
+apply plugin: 'glu.release'
 
-allRepositories.utilsZookeeperDistribution.configure()
-
-configurations {
-  zookeeperPackages
-}
-
-dependencies {
-  zookeeperPackages spec.external.utilsZookeeperServerPackage
-  zookeeperPackages spec.external.utilsZookeeperCliPackage
-}
+// zookeeper server & cli packages are now built as part of this build (see libs/utils-zookeeper)
+def zookeeperPackageProjects = [spec.internal.utilsZookeeperServer, spec.internal.utilsZookeeperCli]
 
 ext {
   noZooKeeper = getNegativeOptionalBooleanProperty("no.zooKeeper")
@@ -38,7 +30,7 @@ ext {
 def dependentClis = [
   'agent-server': ':agent:org.linkedin.glu.agent-server',
   'agent-cli': ':agent:org.linkedin.glu.agent-cli',
-  'console-server': ':console:org.linkedin.glu.console-server',
+  // 'console-server': ':console:org.linkedin.glu.console-server', (grails console not migrated yet, see MIGRATION.md)
   'console-cli': ':console:org.linkedin.glu.console-cli',
   'packaging-setup': ':packaging:org.linkedin.glu.packaging-setup'
 ]
@@ -54,8 +46,8 @@ cmdline {
 
   replacementTokens = [
     'glu.version': project.version,
-    'jetty.distribution': "jetty-distribution-${spec.versions.jetty}",
-    'zookeeper.version': spec.versions.utilsZookeeper
+    'jetty.distribution': "jetty-home-${spec.versions.jetty}",
+    'zookeeper.version': project.version
   ]
     // keys
   resources << [
@@ -71,50 +63,54 @@ cmdline {
   ]
 }
 
-release  {
-  publish = allRepositories.distributions
+def dependentProjects = dependentClis.values().collect { evaluationDependsOn(it) }
+if(!project.noZooKeeper)
+  zookeeperPackageProjects.each { evaluationDependsOn(it) }
+
+cmdline {
+  if(!project.noZooKeeper)
+    dependsOn.addAll(zookeeperPackageProjects.collect { "${it}:package-assemble" })
 }
 
-def dependentProjects = dependentClis.values().collect { evaluationDependsOn(it) }
-
 // customizing package-assemble task to add agent cli, agent server and war
-project.'package-assemble'.doFirst {
-  File basePackage = project.convention.plugins.cmdline.assemblePackageFile
+tasks.named('package-assemble').configure { doFirst {
+  File basePackage = project.cmdline.assemblePackageFile
   File packages = new File(basePackage, "packages")
   packages.mkdirs()
 
   dependentProjects.each { dp ->
-    File destDir = new File(packages, dp.convention.plugins.cmdline.assemblePackageFile.name)
-    copy {
-      from dp.convention.plugins.cmdline.assemblePackageFile
+    File destDir = new File(packages, dp.cmdline.assemblePackageFile.name)
+    project.copy {
+      from dp.cmdline.assemblePackageFile
       into destDir
     }
     // this information is redundant because it is at the root already
-    ant.delete {
+    project.ant.delete {
       fileset(dir: destDir, includes: packageIncludesFiles.join(','))
     }
   }
 
   if(!project.noZooKeeper)
   {
-    configurations.zookeeperPackages.resolve().each { zkp ->
-      copy {
-        from tarTree(zkp)
-        into packages
+    zookeeperPackageProjects.each { zkpPath ->
+      def zkp = project.project(zkpPath)
+      project.copy {
+        from zkp.cmdline.assemblePackageFile
+        into new File(packages, zkp.cmdline.assemblePackageFile.name)
       }
     }
   }
-}
+}}
 
 /**
  * Generate links only if required to do so
  */
 if(project.properties['no.symbolic.links'] != 'true')
 {
-  project.'package-assemble'.doLast {
-    File basePackage = project.convention.plugins.cmdline.assemblePackageFile
+  tasks.named('package-assemble').configure { doLast {
+    File basePackage = project.cmdline.assemblePackageFile
     File lib = new File(basePackage, "lib")
-    delete lib
+    project.delete lib
     lib.mkdirs()
 
     def allJars = fileTree(dir: basePackage)
@@ -129,12 +125,12 @@ if(project.properties['no.symbolic.links'] != 'true')
 
       File topLibJar = new File(lib, jar.name).canonicalFile
 
-      def sha1 = org.gradle.internal.hash.HashUtil.sha1(jar).asBigInteger().toString(16).padLeft(40, '0')
+      def sha1 = java.security.MessageDigest.getInstance('SHA-1').digest(jar.bytes).encodeHex().toString()
 
       def previousSha1 = jarFiles[jar.name]
       if(!previousSha1)
       {
-        copy {
+        project.copy {
           from jar
           into lib
         }
@@ -144,7 +140,7 @@ if(project.properties['no.symbolic.links'] != 'true')
       if(sha1 != previousSha1)
         throw new Exception("mismatch sha1 [${sha1} != ${previousSha1}] for ${jar}")
 
-      delete jar
+      project.delete jar
 
       def relativeLink = jar.parentFile.toPath().relativize(topLibJar.toPath())
 
@@ -153,7 +149,7 @@ if(project.properties['no.symbolic.links'] != 'true')
       // => need to 'implement' it myself :(
       new File(jar.parentFile, "${jar.name}.lnk").text = "${relativeLink}\n${sha1}"
     }
-  }
+  }}
 }
 
 /**
@@ -167,7 +163,7 @@ File getDevSetupDir()
   if(project.properties['glu.packaging.dev-setup.dir'])
     return new File(project.properties['glu.packaging.dev-setup.dir'])
 
-  new File(project.convention.plugins.cmdline.installDir, "dev-setup")
+  new File(project.cmdline.installDir, "dev-setup")
 }
 
 /**
@@ -189,8 +185,10 @@ int getDevSetupAgentBasePort()
  * This is used for dev only to quickly set up the environment.
  * Create one agent in one fabric
  ***************************************************************/
-task([dependsOn: 'package-assemble'], "dev-setup") << {
-  createDevSetup(1, 1)
+tasks.register('dev-setup') {
+  dependsOn 'package-assemble'
+  notCompatibleWithConfigurationCache('uses project at execution time')
+  doLast { createDevSetup(1, 1) }
 }
 
 /**************************************************************
@@ -206,8 +204,11 @@ tasks.addRule("Pattern: dev-setup-<agentCount>-<fabricCount>") { String taskName
   {
     def agentCount = matcher[0][1] as int
     def fabricCount = matcher[0][2] as int
-    task([dependsOn: 'package-assemble', description: "Setup ${agentCount} agent(s) in ${fabricCount} fabric(s)"], "dev-setup-${agentCount}-${fabricCount}") << {
-      createDevSetup(agentCount, fabricCount)
+    tasks.register("dev-setup-${agentCount}-${fabricCount}") {
+      dependsOn 'package-assemble'
+      description = "Setup ${agentCount} agent(s) in ${fabricCount} fabric(s)"
+      notCompatibleWithConfigurationCache('uses project at execution time')
+      doLast { createDevSetup(agentCount, fabricCount) }
     }
   }
 }
@@ -215,21 +216,24 @@ tasks.addRule("Pattern: dev-setup-<agentCount>-<fabricCount>") { String taskName
 /**************************************************************
  * Cleans what was setup
  ***************************************************************/
-task 'clean-dev-setup' << {
+tasks.register('clean-dev-setup') {
+  notCompatibleWithConfigurationCache('uses project at execution time')
+  doLast {
   def devSetupCtlFile = new File(devSetupDir, "bin/devsetupctl.sh")
   def distFolder = new File(devSetupDir, "dists")
 
   if(devSetupCtlFile.exists() && distFolder.exists())
   {
     logger.lifecycle("Stopping previous setup")
-    exec {
+    providers.exec {
       commandLine devSetupCtlFile.canonicalPath, "stop"
-      ignoreExitValue true
-    }
+      ignoreExitValue = true
+    }.result.get()
   }
 
-  delete devSetupDir
+  project.delete devSetupDir
   logger.lifecycle("Deleted ${devSetupDir}")
+  }
 }
 
 
@@ -237,7 +241,7 @@ task 'clean-dev-setup' << {
  * Create the dev setup with <code>agentCount</code> agents using <code>fabricCount</code> fabrics */
 private void createDevSetup(int agentCount, int fabricCount)
 {
-  File gluHome = project.convention.plugins.cmdline.assemblePackageFile
+  File gluHome = project.cmdline.assemblePackageFile
   def setupExe = new File(gluHome, "bin/setup.sh")
   def metaModelFile = generateDevSetupMetaModel(agentCount, fabricCount)
 
@@ -400,7 +404,7 @@ esac
   def devSetupCtlFile = new File(devSetupDir, "bin/devsetupctl.sh")
   devSetupCtlFile.parentFile.mkdirs()
   devSetupCtlFile.text = devSetupCtl
-  ant.chmod(file: devSetupCtlFile, perm: 'ugo+rx')
+  project.ant.chmod(file: devSetupCtlFile, perm: 'ugo+rx')
 
   logger.lifecycle("Created dev setup: ${devSetupCtlFile}")
 }

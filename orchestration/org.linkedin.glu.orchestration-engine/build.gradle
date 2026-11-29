@@ -16,24 +16,25 @@
  */
 
 apply plugin: 'groovy'
-apply plugin: 'org.linkedin.release'
+apply plugin: 'java-library'
+apply plugin: 'glu.release'
 
 dependencies {
-  compile project(':provisioner:org.linkedin.glu.provisioner-core')
-  compile project(':agent:org.linkedin.glu.agent-rest-client')
-  compile project(':agent:org.linkedin.glu.agent-tracker')
-  compile project(':commands:org.linkedin.glu.commands-impl')
-  compile spec.external.utilsZookeeperImpl
-  compile spec.external.utilsMiscGroovy
-  compile spec.external.grailsBootstrap
-  compile spec.external.grailsCore
-  compile spec.external.slf4jLog4j
-  compile spec.external.ehcacheCore
-  compile spec.external.commonsIO
+  api project(':provisioner:org.linkedin.glu.provisioner-core')
+  api project(':agent:org.linkedin.glu.agent-rest-client')
+  api project(':agent:org.linkedin.glu.agent-tracker')
+  api project(':commands:org.linkedin.glu.commands-impl')
+  api project(spec.internal.utilsZookeeperImpl)
+  api project(spec.internal.utilsMiscGroovy)
+  api spec.external.slf4j
+  runtimeOnly spec.external.slf4jLog4j
+  api spec.external.ehcacheCore
+  api spec.external.commonsIO
 
-  compile spec.external.groovy
+  api groovyAll
 
-  testCompile spec.external.junit
+  testImplementation spec.external.junit
+  testImplementation spec.external.groovyTest
 }
 
 sourceSets.main.java.srcDirs = []

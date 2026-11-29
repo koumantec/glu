@@ -20,6 +20,7 @@ import org.linkedin.glu.utils.tags.TagsSerializer
 import org.linkedin.util.io.PathUtils
 import org.restlet.data.Method
 import org.restlet.data.Status
+import org.restlet.representation.StringRepresentation
 import org.restlet.representation.Representation
 import org.restlet.resource.Delete
 import org.restlet.resource.Get
@@ -72,7 +73,12 @@ public class TagsResource extends BaseResource
         if(matchResult != null)
         {
           if(matchResult)
+          {
             response.setStatus(Status.SUCCESS_OK)
+            // since restlet 2.2, a 200 response without an (available) entity is changed into a
+            // 204 => an entity is required (it is never sent back for a HEAD request)
+            return new StringRepresentation('true')
+          }
           else
             response.setStatus(Status.SUCCESS_NO_CONTENT)
         }

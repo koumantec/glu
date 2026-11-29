@@ -15,6 +15,7 @@
  */
 package test.utils.shell
 
+import groovy.test.GroovyTestCase
 import com.sun.net.httpserver.Headers
 import com.sun.net.httpserver.HttpExchange
 import org.linkedin.glu.groovy.utils.collections.GluGroovyCollectionUtils
@@ -146,7 +147,8 @@ public class TestShell extends GroovyTestCase
       {
         assertEquals(127, e.res)
         assertEquals('', e.stringOutput)
-        String shellScriptError = 'bash: /non/existent/666: No such file or directory'
+        // the exact message depends on the bash version (bash 5.1+ adds 'line 1: ')
+        String shellScriptError = ['bash', '-c', '/non/existent/666'].execute().err.text.trim()
         assertEquals(shellScriptError, e.stringError)
         assertEquals('Error while executing command /non/existent/666: res=127 - output= - error='
                      + shellScriptError,
@@ -185,8 +187,9 @@ public class TestShell extends GroovyTestCase
       {
         assertEquals(126, e.res)
         assertEquals('', e.stringOutput)
+        // the exact message depends on the bash version (bash 5.1+ adds 'line 1: ')
         String shellScriptError =
-          "bash: ${shellScript}: Permission denied".toString()
+          ['bash', '-c', "${shellScript} a b c".toString()].execute().err.text.trim()
         assertEquals(shellScriptError, e.stringError)
         assertEquals("Error while executing command ${shellScript} a b c: " +
                      "res=126 - output= - error=${shellScriptError}",
@@ -320,21 +323,21 @@ public class TestShell extends GroovyTestCase
 
   private static void checkShellExec(shell, commands, exitValue, stdout, stderr, Closure cl)
   {
-    assertEquals(stdout.trim(), shell.exec(*:commands))
+    assertEquals(toStringOutput(stdout), shell.exec(*:commands))
     if(cl) cl()
     assertEquals(exitValue, shell.exec(*:commands, res: "exitValue"))
     if(cl) cl()
     assertEquals(exitValue.toString(), shell.exec(*:commands, res: "exitValueStream").text)
     if(cl) cl()
-    assertEquals(stdout.trim(), shell.exec(*:commands, res: "stdout"))
+    assertEquals(toStringOutput(stdout), shell.exec(*:commands, res: "stdout"))
     if(cl) cl()
     assertEquals(stdout.getBytes("UTF-8"), shell.exec(*:commands, res: "stdoutBytes"))
     if(cl) cl()
-    assertEquals(stderr.trim(), shell.exec(*:commands, res: "stderr"))
+    assertEquals(toStringOutput(stderr), shell.exec(*:commands, res: "stderr"))
     if(cl) cl()
     assertEquals(stderr.getBytes("UTF-8"), shell.exec(*:commands, res: "stderrBytes"))
     if(cl) cl()
-    assertEquals([exitValue: exitValue, stdout: stdout.trim(), stderr: stderr.trim()],
+    assertEquals([exitValue: exitValue, stdout: toStringOutput(stdout), stderr: toStringOutput(stderr)],
                  shell.exec(*:commands, res: "all"))
     if(cl) cl()
     def res = shell.exec(*:commands, res: "allBytes")
@@ -342,6 +345,15 @@ public class TestShell extends GroovyTestCase
     assertEquals(stdout.getBytes("UTF8"), res.stdout)
     assertEquals(stderr.getBytes("UTF8"), res.stderr)
     if(cl) cl()
+  }
+
+  /**
+   * Same logic as ShellImpl.toStringOutput (note that since jdk 25 some exception messages end
+   * with a space, so trim() cannot be used)
+   */
+  private static String toStringOutput(def output)
+  {
+    output.toString().readLines().join('\n')
   }
 
   void testTail()

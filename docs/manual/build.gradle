@@ -18,7 +18,7 @@ apply plugin: 'base'
 
 import org.apache.tools.ant.filters.ReplaceTokens
 
-def sphinxDir = new File(buildDir, "sphinx")
+def sphinxDir = layout.buildDirectory.dir("sphinx").get().asFile
 
 ext {
   htmlDocDir = new File(sphinxDir, "build/html")
@@ -29,11 +29,13 @@ def syncDir = new File(userConfig.doc.sync.dir ?: "${rootDir}/../pongasoft.githu
 /**
  * Copy the source in the sphinxDir because they need to be processed to inject the version
  */
-task doc << {
+tasks.register('doc') {
+  notCompatibleWithConfigurationCache('uses project at execution time')
+  doLast {
 
   copy {
     from("src/main/sphinx") {
-      filter(tokens: ['version': version], ReplaceTokens)
+      filter(tokens: ['version': version.toString()], ReplaceTokens)
     }
     into sphinxDir
     exclude '**/*.png'
@@ -60,13 +62,17 @@ task doc << {
   ant.delete(dir: new File(htmlDocDir, '_sources'))
 
   ant.delete(file: new File(htmlDocDir, 'searchindex.js'))
+  }
 }
 
 /**
  * Syncs the documentation to pongasoft.github.io (does not push it!)
  */
-task sync(dependsOn: doc) << {
-  ant.sync(todir: syncDir) {
-    fileset(dir: htmlDocDir)
+tasks.register('sync') {
+  dependsOn 'doc'
+  doLast {
+    ant.sync(todir: syncDir) {
+      fileset(dir: htmlDocDir)
+    }
   }
 }

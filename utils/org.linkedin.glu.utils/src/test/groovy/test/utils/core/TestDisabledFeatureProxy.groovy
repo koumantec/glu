@@ -16,6 +16,7 @@
 
 package test.utils.core
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.utils.core.DisabledFeatureProxy
 import org.linkedin.glu.utils.core.Sizeable
 import org.linkedin.glu.utils.exceptions.DisabledFeatureException

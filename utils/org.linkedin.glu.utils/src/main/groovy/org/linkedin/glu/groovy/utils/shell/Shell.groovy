@@ -23,7 +23,7 @@ import org.linkedin.groovy.util.io.fs.FileSystem
 /**
  * Contains shell related methods.
  */
-def interface Shell extends FileSystem
+interface Shell extends FileSystem
 {
   /**
    * Try to guess the mime types of a given file

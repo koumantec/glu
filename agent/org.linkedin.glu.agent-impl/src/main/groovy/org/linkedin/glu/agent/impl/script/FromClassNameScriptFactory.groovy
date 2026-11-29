@@ -25,7 +25,7 @@ import org.linkedin.util.reflect.ReflectUtils
  *
  * @author ypujante@linkedin.com
  */
-def class FromClassNameScriptFactory implements ScriptFactory, Serializable
+class FromClassNameScriptFactory implements ScriptFactory, Serializable
 {
   private static final long serialVersionUID = 1L;
 

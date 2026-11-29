@@ -14,7 +14,7 @@
 * License for the specific language governing permissions and limitations under
 * the License.
 */
-apply plugin: 'org.linkedin.cmdline'
+apply plugin: 'glu.cmdline'
 
 dependencies {
   lib project(":agent:org.linkedin.glu.agent-server-impl")
@@ -34,11 +34,13 @@ cmdline {
  * task: package-assemble
  * customizing package-assemble task to add sigar
  ********************************************************/
-project.'package-assemble' << {
-  copy {
-    from new File("${rootDir}/local-maven-repo/com/hyperic/sigar/${spec.versions.sigar}")
-    include '*.so'
-    include '*.dylib'
-    into new File(project.convention.plugins.cmdline.assemblePackageFile, 'lib')
+tasks.named('package-assemble').configure {
+  doLast {
+    project.copy {
+      from new File("${rootDir}/local-maven-repo/com/hyperic/sigar/${spec.versions.sigar}")
+      include '*.so'
+      include '*.dylib'
+      into new File(project.cmdline.assemblePackageFile, 'lib')
+    }
   }
 }

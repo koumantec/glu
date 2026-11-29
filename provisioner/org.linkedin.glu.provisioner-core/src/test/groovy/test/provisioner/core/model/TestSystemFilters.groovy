@@ -17,6 +17,7 @@
 
 package test.provisioner.core.model
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.provisioner.core.model.FlattenSystemFilter
 import org.linkedin.glu.provisioner.core.model.PropertySystemFilter
 import org.linkedin.glu.provisioner.core.model.SystemEntryKeyModelFilter
@@ -70,7 +71,7 @@ class TestSystemFilters extends GroovyTestCase
   {
     assertEquals(null, SystemFilterBuilder.parse(null))
 
-    checkFiltering("initParameters.ip4[0..-1].m2='mv3'", "initParameters.ip4[[0, -1]].m2='mv3'", ["h1:/m/1"])
+    checkFiltering("initParameters.ip4[0..-1].m2='mv3'", "initParameters.ip4[0..-1].m2='mv3'" /* groovy 6: IntRange.toString() is now '0..-1' */, ["h1:/m/1"])
     checkFiltering("initParameters.ip4[1].m2='mv3'", "initParameters.ip4[1].m2='mv3'", ["h1:/m/1"])
     checkFiltering("initParameters.ip4[25].m2='mv3'", "initParameters.ip4[25].m2='mv3'", [])
     checkFiltering("metadata.em1='ev1'", "metadata.em1='ev1'", ["h1:/m/1"])

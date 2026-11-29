@@ -18,6 +18,7 @@
 
 package test.agent.rest.client
 
+import groovy.test.GroovyTestCase
 import junit.framework.Assert
 import org.linkedin.glu.agent.api.DuplicateMountPointException
 import org.linkedin.glu.agent.api.MountPoint

@@ -16,6 +16,7 @@
 
 package org.linkedin.glu.scripts.testFwk
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.impl.storage.RAMStorage
 import org.linkedin.glu.agent.impl.storage.Storage
 import org.linkedin.glu.agent.impl.capabilities.ShellImpl

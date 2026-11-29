@@ -18,60 +18,52 @@
  * Configuring for all scripts
  */
 
-import org.linkedin.gradle.tasks.SingleArtifactTask
 import org.apache.tools.ant.filters.ReplaceTokens
 
 subprojects {
   apply plugin: 'groovy'
 
-  dependencies {
-    compile spec.external.utilsMiscGroovy
-    compile project(':agent:org.linkedin.glu.agent-api')
-    compile spec.external.groovy
-
-    testCompile project(":utils:org.linkedin.glu.scripts-test-fwk")
-    testCompile spec.external.junit
+  configurations {
+    // the (token replaced) glu scripts themselves
+    script {
+      canBeResolved = false
+    }
   }
 
-  def processedScriptsDir = new File("${buildDir}/src/main/groovy")
+  dependencies {
+    implementation project(spec.internal.utilsMiscGroovy)
+    implementation project(':agent:org.linkedin.glu.agent-api')
+    implementation groovyAll
+
+    testImplementation project(":utils:org.linkedin.glu.scripts-test-fwk")
+    testImplementation spec.external.junit
+    testImplementation spec.external.groovyTest
+  }
+
+  def processedScriptsDir = layout.buildDirectory.dir("src/main/groovy")
 
   // compiling only the pre-processed files
   sourceSets.main.groovy.srcDirs = [processedScriptsDir]
 
   // copy all the scripts in the build folder to do token replacement
-  task preCompileGroovy << {
-    copy {
-      from('src/main/groovy') {
-        filter(tokens: ['script.version': version], ReplaceTokens)
-      }
-      into processedScriptsDir
+  def preCompileGroovy = tasks.register('preCompileGroovy', Sync) {
+    from('src/main/groovy') {
+      filter(tokens: ['script.version': version.toString()], ReplaceTokens)
     }
+    into processedScriptsDir
   }
 
   // make sure that the compileGroovy task runs preCompileGroovy first
-  tasks.getByName('compileGroovy').dependsOn('preCompileGroovy')
+  tasks.named('compileGroovy').configure { dependsOn(preCompileGroovy) }
 
-  def scriptTask = task('scripts')
-
-  def scripts = fileTree(dir: 'src/main/groovy', include: '*.groovy')
-
-  scripts.each { File scriptFile ->
-    def baseName = scriptFile.name - '.groovy'
-    task([type: SingleArtifactTask, dependsOn: 'preCompileGroovy'], baseName) {
-      artifactFile        = new File(processedScriptsDir, scriptFile.name)
-      artifactReleaseInfo =
-        [
-            name:           baseName,
-            extension:      'groovy',
-            configurations: ['script']
-        ]
-    }
-
-    scriptTask.dependsOn(baseName)
+  def scriptTask = tasks.register('scripts') {
+    dependsOn(preCompileGroovy)
   }
 
-  // delete the processed scripts
-  project.'clean'.doLast {
-    delete processedScriptsDir
+  fileTree(dir: 'src/main/groovy', include: '*.groovy').each { File scriptFile ->
+    artifacts.add('script', processedScriptsDir.map { it.file(scriptFile.name) }) {
+      builtBy preCompileGroovy
+      type = 'groovy'
+    }
   }
 }

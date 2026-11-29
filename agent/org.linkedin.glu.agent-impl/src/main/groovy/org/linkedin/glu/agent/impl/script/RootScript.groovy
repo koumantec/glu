@@ -22,7 +22,7 @@ package org.linkedin.glu.agent.impl.script
  *
  * @author ypujante@linkedin.com
  */
-def class RootScript
+class RootScript
 {
   def static stateMachine =
   [

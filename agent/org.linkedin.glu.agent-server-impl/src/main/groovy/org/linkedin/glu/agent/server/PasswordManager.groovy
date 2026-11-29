@@ -16,6 +16,7 @@
 
 package org.linkedin.glu.agent.server
 
+import groovy.cli.commons.CliBuilder
 import org.linkedin.groovy.util.cli.CliUtils
 import org.linkedin.util.codec.Base64Codec
 import org.linkedin.util.codec.OneWayMessageDigestCodec

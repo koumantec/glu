@@ -18,6 +18,7 @@
 
 package test.agent.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.impl.script.ScriptWrapperImpl
 import org.linkedin.glu.agent.api.ScriptExecutionException
 import org.linkedin.groovy.util.state.StateMachine
@@ -27,7 +28,7 @@ import org.linkedin.groovy.util.state.StateMachine
  *
  * @author ypujante@linkedin.com
  */
-def class TestScriptWrapper extends GroovyTestCase
+class TestScriptWrapper extends GroovyTestCase
 {
   private static class MyStateMachine implements StateMachine
   {

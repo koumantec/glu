@@ -33,7 +33,8 @@ public class TestAgentSecurity extends WithAgentForTest
       agent.rootShell.exec("curl -k https://localhost:${agent.agentPort}/agent")
     }
 
-    assertTrue(msg.contains("alert bad certificate"))
+    // TLS 1.2 => "bad certificate" alert, TLS 1.3 (default with recent jdks) => "certificate required"
+    assertTrue(msg, msg.contains("alert bad certificate") || msg.contains("alert certificate required"))
 
     // when a (correct) key is passed => it should work
     assertEquals('{"mountPoints":["/"]}',

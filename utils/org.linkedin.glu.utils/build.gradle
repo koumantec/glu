@@ -15,19 +15,21 @@
  */
 
 apply plugin: 'groovy'
-apply plugin: 'org.linkedin.release'
+apply plugin: 'java-library'
+apply plugin: 'glu.release'
 
 dependencies {
-  compile spec.external.utilsMiscCore
-  compile spec.external.utilsMiscGroovy
-  compile spec.external.mimeUtil
-  compile spec.external.groovy
+  api project(spec.internal.utilsMiscCore)
+  api project(spec.internal.utilsMiscGroovy)
+  api spec.external.mimeUtil
+  api groovyAll
 
-  testCompile spec.external.junit
+  testImplementation spec.external.junit
+  testImplementation spec.external.groovyTest
 
-  runtime spec.external.slf4jLog4j
-  runtime spec.external.log4j
+  runtimeOnly spec.external.slf4jLog4j
+  runtimeOnly spec.external.log4j
 
-  testRuntime spec.external.ivy
-  testRuntime project(':utils:org.linkedin.glu.utils.log4j-test-config')
+  testRuntimeOnly spec.external.ivy
+  testRuntimeOnly project(':utils:org.linkedin.glu.utils.log4j-test-config')
 }

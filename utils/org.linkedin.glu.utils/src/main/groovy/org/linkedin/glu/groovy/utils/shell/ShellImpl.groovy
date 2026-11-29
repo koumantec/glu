@@ -67,7 +67,7 @@ import org.slf4j.LoggerFactory
  *
  * @author ypujante@linkedin.com
  */
-def class ShellImpl implements Shell
+class ShellImpl implements Shell
 {
   public static final String MODULE = ShellImpl.class.getName();
   public static final Logger log = LoggerFactory.getLogger(MODULE);
