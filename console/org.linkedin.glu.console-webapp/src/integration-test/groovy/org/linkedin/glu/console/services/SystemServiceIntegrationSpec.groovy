@@ -17,6 +17,12 @@
 
 package org.linkedin.glu.console.services
 
+import spock.lang.Specification
+import groovy.test.GroovyAssert
+import static org.junit.Assert.*
+import grails.testing.mixin.integration.Integration
+import grails.gorm.transactions.Rollback
+
 import org.linkedin.glu.console.domain.DbSystemModel
 import org.linkedin.glu.console.domain.DbCurrentSystem
 import org.linkedin.glu.provisioner.core.model.SystemModel
@@ -27,12 +33,14 @@ import org.linkedin.glu.provisioner.core.model.JSONSystemModelSerializer
 
 /**
  * @author ypujante@linkedin.com */
-class SystemServiceIntegrationTests extends GroovyTestCase
+@Integration
+@Rollback
+class SystemServiceIntegrationSpec extends Specification
 {
   JSONSystemModelSerializer serializer = new JSONSystemModelSerializer(prettyPrint: 2)
   SystemService systemService
 
-  public void testCurrentSystem()
+  private void do_testCurrentSystem()
   {
     assertNull(DbSystemModel.findCurrent('f1'))
 
@@ -63,7 +71,7 @@ class SystemServiceIntegrationTests extends GroovyTestCase
     model3.addEntry(new SystemEntry(agent: 'h2', script: 's2', mountPoint: '/m2'))
 
     // we save a different model
-    assertEquals("same id ${model3.id} but different content!", shouldFail(IllegalArgumentException) {
+    assertEquals("same id ${model3.id} but different content!".toString(), shouldFailWithMessage(IllegalArgumentException) {
       systemService.saveCurrentSystem(model3) })
 
     model3.id = null
@@ -86,7 +94,7 @@ class SystemServiceIntegrationTests extends GroovyTestCase
     assertEquals(model2, currentModel.systemModel)
   }
 
-  public void testSetAsCurrentSystem()
+  private void do_testSetAsCurrentSystem()
   {
     SystemModel model1 = new SystemModel(fabric: 'f1')
     model1.addEntry(new SystemEntry(agent: 'h1', script: 's1', mountPoint: '/m1'))
@@ -122,13 +130,39 @@ class SystemServiceIntegrationTests extends GroovyTestCase
     assertEquals(model1.id, systemService.findCurrentSystem('f1').id)
 
     // trying to set as current a system from a different fabric should fail
-    shouldFail(IllegalArgumentException) {
+    GroovyAssert.shouldFail(IllegalArgumentException) {
       systemService.setAsCurrentSystem('f1', model3.id)
     }
 
     // trying to set an unknown system should fail
-    shouldFail(IllegalArgumentException) {
+    GroovyAssert.shouldFail(IllegalArgumentException) {
       systemService.setAsCurrentSystem('f1', 'unknown system')
     }
+  }
+
+  void "testCurrentSystem"()
+  {
+    when:
+    do_testCurrentSystem()
+
+    then:
+    noExceptionThrown()
+  }
+
+  /**
+   * GroovyTestCase.shouldFail returned the message of the exception
+   */
+  private static String shouldFailWithMessage(Class<? extends Throwable> clazz, Closure closure)
+  {
+    GroovyAssert.shouldFail(clazz, closure).message
+  }
+
+  void "testSetAsCurrentSystem"()
+  {
+    when:
+    do_testSetAsCurrentSystem()
+
+    then:
+    noExceptionThrown()
   }
 }

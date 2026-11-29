@@ -16,8 +16,11 @@
 
 package org.linkedin.glu.console.domain
 
-import grails.test.mixin.TestMixin
-import grails.test.mixin.integration.IntegrationTestMixin
+import spock.lang.Specification
+import static org.junit.Assert.*
+import grails.testing.mixin.integration.Integration
+import grails.gorm.transactions.Rollback
+
 import org.linkedin.glu.orchestration.engine.session.UserSession
 import org.linkedin.glu.orchestration.engine.delta.DeltaServiceImpl
 import org.linkedin.glu.orchestration.engine.delta.UserCustomDeltaDefinition
@@ -29,8 +32,9 @@ import org.linkedin.glu.orchestration.engine.authorization.AuthorizationService
 
 /**
  * @author yan@pongasoft.com */
-@TestMixin(IntegrationTestMixin)
-public class SessionServiceImplTests extends GroovyTestCase
+@Integration
+@Rollback
+class SessionServiceImplIntegrationSpec extends Specification
 {
   public static final String DCDN = DeltaServiceImpl.DEFAULT_CUSTOM_DELTA_DEFINITION_NAME
 
@@ -75,11 +79,8 @@ public class SessionServiceImplTests extends GroovyTestCase
     ]
   ]
 
-  @Override
-  protected void setUp()
+  def setup()
   {
-    super.setUp()
-
     _authorizationService = [
       getExecutingPrincipal: {
         return executingPrincipal
@@ -102,7 +103,7 @@ public class SessionServiceImplTests extends GroovyTestCase
   /**
    * Test for session behavior
    */
-  void testSession()
+  private void do_testSession()
   {
     // no entry
     assertNull(getDeltaService().findUserCustomDeltaDefinitionByName(DCDN))
@@ -176,5 +177,14 @@ public class SessionServiceImplTests extends GroovyTestCase
   {
     return customDeltaDefinitionSerializer.deserialize(JsonUtils.compactPrint(cdd),
                                                        customDeltaDefinitionSerializer.contentVersion)
+  }
+
+  void "testSession"()
+  {
+    when:
+    do_testSession()
+
+    then:
+    noExceptionThrown()
   }
 }

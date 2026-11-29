@@ -30,7 +30,7 @@ cd $BASEDIR
 GLU_HOME=$BASEDIR
 GLU_VERSION=@glu.version@
 ZOOKEEPER_VERSION=@zookeeper.version@
-JETTY_DISTRIBUTION=@jetty.distribution@
+CONSOLE_LOG_DIR=jetty-base/logs
 
 GLU_TUTORIAL_AGENT_NAME=agent-1
 GLU_TUTORIAL_CONSOLE_NAME=tutorialConsole
@@ -99,7 +99,7 @@ setup()
     $GLU_TUTORIAL_BIN/zookeeper-server.sh stop
 
     echo "### Initializing console..."
-    touch $GLU_TUTORIAL_CONSOLE_LINK/$JETTY_DISTRIBUTION/logs/console.log
+    mkdir -p $GLU_TUTORIAL_CONSOLE_LINK/$CONSOLE_LOG_DIR && touch $GLU_TUTORIAL_CONSOLE_LINK/$CONSOLE_LOG_DIR/console.log
     echo "### Setup complete."
   else
     echo "### $GLU_TUTORIAL_DIR already exists... skipping"
@@ -145,7 +145,7 @@ status()
 
 tail()
 {
- exec tail -f $GLU_TUTORIAL_CONSOLE_LINK/$JETTY_DISTRIBUTION/logs/console.log \
+ exec tail -f $GLU_TUTORIAL_CONSOLE_LINK/$CONSOLE_LOG_DIR/console.log \
               $GLU_TUTORIAL_AGENT_LINK/data/logs/org.linkedin.glu.agent-server.out \
               $GLU_TUTORIAL_ZOOKEEPER_LINK/logs/zookeeper.log
 }

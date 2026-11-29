@@ -98,7 +98,10 @@ hibernate:
     use_second_level_cache: false
     use_query_cache: false
   flush:
-    mode: MANUAL
+    # COMMIT: the session is flushed when a transaction commits. MANUAL (the grails 2 setting)
+    # never flushes the updates with GORM 8 and AUTO makes the open session in view interceptor
+    # flush at the end of each request, outside of any transaction (TransactionRequiredException)
+    mode: COMMIT
   pass:
     readonly: false
   osiv:

@@ -16,7 +16,10 @@
 
 package org.linkedin.glu.console.controllers
 
-import grails.test.ControllerUnitTestCase
+import spock.lang.Specification
+import static org.junit.Assert.*
+import grails.testing.web.controllers.ControllerUnitTest
+
 import org.linkedin.glu.orchestration.engine.system.CurrentSystemModelDetails
 import org.linkedin.glu.orchestration.engine.system.SystemService
 import org.linkedin.glu.provisioner.core.model.SystemModel
@@ -29,18 +32,16 @@ import org.linkedin.glu.provisioner.core.model.JsonSystemModelRenderer
 
 /**
  * @author yan@pongasoft.com */
-class ModelControllerTests extends ControllerUnitTestCase
+class ModelControllerSpec extends Specification implements ControllerUnitTest<ModelController>
 {
   def renderer = new JsonSystemModelRenderer()
 
-  @Override
-  protected void setUp()
+  def setup()
   {
-    super.setUp()
     controller.systemModelRenderer = renderer
   }
 
-  void testGetStaticModelWithETag1()
+  private void do_testGetStaticModelWithETag1()
   {
     SystemModel systemModel = new SystemModel()
     systemModel.metadata.p1 = 'v1'
@@ -73,7 +74,7 @@ class ModelControllerTests extends ControllerUnitTestCase
     }
   }
 
-  void testGetStaticModelWithETag2()
+  private void do_testGetStaticModelWithETag2()
   {
     SystemModel systemModel = new SystemModel()
     systemModel.metadata.p1 = 'v1'
@@ -103,7 +104,7 @@ class ModelControllerTests extends ControllerUnitTestCase
   }
 
 
-  void testGetStaticModelWithETag3()
+  private void do_testGetStaticModelWithETag3()
   {
     SystemModel systemModel = new SystemModel()
     systemModel.metadata.p1 = 'v1'
@@ -137,7 +138,7 @@ class ModelControllerTests extends ControllerUnitTestCase
     }
   }
 
-  void testGetStaticModelWithETag4()
+  private void do_testGetStaticModelWithETag4()
   {
     SystemModel systemModel = new SystemModel()
     systemModel.metadata.p1 = 'v1'
@@ -170,7 +171,7 @@ class ModelControllerTests extends ControllerUnitTestCase
     }
   }
 
-  void testGetLiveModelWithETag1()
+  private void do_testGetLiveModelWithETag1()
   {
     SystemModel systemModel = new SystemModel()
     systemModel.metadata.p1 = 'v1'
@@ -187,7 +188,7 @@ class ModelControllerTests extends ControllerUnitTestCase
     }
   }
 
-  void testGetLiveModelWithETag2()
+  private void do_testGetLiveModelWithETag2()
   {
     SystemModel systemModel = new SystemModel()
     systemModel.metadata.p1 = 'v1'
@@ -204,7 +205,7 @@ class ModelControllerTests extends ControllerUnitTestCase
     }
   }
 
-  void testGetLiveModelWithETag3()
+  private void do_testGetLiveModelWithETag3()
   {
     SystemModel systemModel = new SystemModel()
     systemModel.metadata.p1 = 'v1'
@@ -223,7 +224,7 @@ class ModelControllerTests extends ControllerUnitTestCase
     }
   }
 
-  void testGetLiveModelWithETag4()
+  private void do_testGetLiveModelWithETag4()
   {
     SystemModel systemModel = new SystemModel()
     systemModel.metadata.p1 = 'v1'
@@ -267,5 +268,77 @@ class ModelControllerTests extends ControllerUnitTestCase
     closure()
 
     systemServiceMock.verify(systemService)
+  }
+
+  void "testGetStaticModelWithETag1"()
+  {
+    when:
+    do_testGetStaticModelWithETag1()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testGetStaticModelWithETag2"()
+  {
+    when:
+    do_testGetStaticModelWithETag2()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testGetStaticModelWithETag3"()
+  {
+    when:
+    do_testGetStaticModelWithETag3()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testGetStaticModelWithETag4"()
+  {
+    when:
+    do_testGetStaticModelWithETag4()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testGetLiveModelWithETag1"()
+  {
+    when:
+    do_testGetLiveModelWithETag1()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testGetLiveModelWithETag2"()
+  {
+    when:
+    do_testGetLiveModelWithETag2()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testGetLiveModelWithETag3"()
+  {
+    when:
+    do_testGetLiveModelWithETag3()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testGetLiveModelWithETag4"()
+  {
+    when:
+    do_testGetLiveModelWithETag4()
+
+    then:
+    noExceptionThrown()
   }
 }

@@ -16,8 +16,12 @@
 
 package org.linkedin.glu.console.realms
 
-import grails.test.mixin.TestMixin
-import grails.test.mixin.integration.IntegrationTestMixin
+import spock.lang.Specification
+import groovy.test.GroovyAssert
+import static org.junit.Assert.*
+import grails.testing.mixin.integration.Integration
+import grails.gorm.transactions.Rollback
+
 import org.apache.shiro.authc.IncorrectCredentialsException
 import org.apache.shiro.authc.UnknownAccountException
 import org.linkedin.glu.console.domain.DbUserCredentials
@@ -31,8 +35,9 @@ import javax.naming.directory.SearchControls
 
 /**
  * @author yan@pongasoft.com  */
-@TestMixin(IntegrationTestMixin)
-public class ShiroLdapRealmTests extends GroovyTestCase
+@Integration
+@Rollback
+class ShiroLdapRealmIntegrationSpec extends Specification
 {
   def grailsApplication
   def _shiroLdapRealm
@@ -41,8 +46,8 @@ public class ShiroLdapRealmTests extends GroovyTestCase
   {
     if(!_shiroLdapRealm)
     {
-      _shiroLdapRealm =
-        grailsApplication.getArtefact('Realm', ShiroLdapRealm.class.name).referenceInstance
+      // the realm is a plain shiro realm now (bean 'shiroRealm', see resources.groovy)
+      _shiroLdapRealm = new ShiroLdapRealm()
 
       _shiroLdapRealm.pluginService = grailsApplication.mainContext.getBean('pluginService')
       _shiroLdapRealm.grailsApplication = grailsApplication
@@ -52,23 +57,23 @@ public class ShiroLdapRealmTests extends GroovyTestCase
     return _shiroLdapRealm
   }
 
-  public void testNoLdap()
+  private void do_testNoLdap()
   {
     grailsApplication.config.ldap.server.url = []
 
-    shouldFail(UnknownAccountException) { shiroLdapRealm.authenticate(username: 'user1',
+    GroovyAssert.shouldFail(UnknownAccountException) { shiroLdapRealm.authenticate(username: 'user1',
                                                                       password: 'pwd1') }
 
     createUser('user1', 'pwd1', [RoleName.USER])
 
-    shouldFail(IncorrectCredentialsException) { shiroLdapRealm.authenticate(username: 'user1',
+    GroovyAssert.shouldFail(IncorrectCredentialsException) { shiroLdapRealm.authenticate(username: 'user1',
                                                                             password: 'xxx') }
 
 
     assertEquals('user1', shiroLdapRealm.authenticate(username: 'user1', password: 'pwd1'))
   }
 
-  public void testWithLdap()
+  private void do_testWithLdap()
   {
     grailsApplication.config.ldap.server.url = 'ldap://ignored'
 
@@ -117,7 +122,7 @@ public class ShiroLdapRealmTests extends GroovyTestCase
     search = true
     password = "pwd2"
 
-    shouldFail(IncorrectCredentialsException) {
+    GroovyAssert.shouldFail(IncorrectCredentialsException) {
       shiroLdapRealm.authenticate(username: 'user1', password: 'pwd2')
     }
   }
@@ -140,4 +145,21 @@ public class ShiroLdapRealmTests extends GroovyTestCase
     }
   }
 
+  void "testNoLdap"()
+  {
+    when:
+    do_testNoLdap()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testWithLdap"()
+  {
+    when:
+    do_testWithLdap()
+
+    then:
+    noExceptionThrown()
+  }
 }

@@ -16,8 +16,12 @@
 
 package org.linkedin.glu.console.domain
 
-import grails.test.mixin.TestMixin
-import grails.test.mixin.integration.IntegrationTestMixin
+import spock.lang.Specification
+import groovy.test.GroovyAssert
+import static org.junit.Assert.*
+import grails.testing.mixin.integration.Integration
+import grails.gorm.transactions.Rollback
+
 import org.linkedin.glu.orchestration.engine.authorization.AuthorizationService
 import org.linkedin.glu.orchestration.engine.delta.CustomDeltaDefinition
 import org.linkedin.glu.orchestration.engine.delta.CustomDeltaDefinitionSerializer
@@ -29,8 +33,9 @@ import java.security.AccessControlException
 
 /**
  * @author yan@pongasoft.com */
-@TestMixin(IntegrationTestMixin)
-public class DeltaServiceImplTests extends GroovyTestCase
+@Integration
+@Rollback
+class DeltaServiceImplIntegrationSpec extends Specification
 {
   CustomDeltaDefinitionSerializer customDeltaDefinitionSerializer
 
@@ -73,11 +78,8 @@ public class DeltaServiceImplTests extends GroovyTestCase
     ]
   ]
 
-  @Override
-  protected void setUp()
+  def setup()
   {
-    super.setUp()
-
     _authorizationService = [
       getExecutingPrincipal: {
         return executingPrincipal
@@ -94,7 +96,7 @@ public class DeltaServiceImplTests extends GroovyTestCase
   /**
    * Test that save handles executing principal appriopriately
    */
-  void testSave()
+  private void do_testSave()
   {
     UserCustomDeltaDefinition ucdd =
       new UserCustomDeltaDefinition(username: 'user1',
@@ -105,7 +107,7 @@ public class DeltaServiceImplTests extends GroovyTestCase
     ucdd =
       new UserCustomDeltaDefinition(username: 'user2',
                                     customDeltaDefinition: toCustomDeltaDefinition(cdd))
-    shouldFail(AccessControlException) {
+    GroovyAssert.shouldFail(AccessControlException) {
       getDeltaService().saveUserCustomDeltaDefinition(ucdd)
     }
   }
@@ -113,7 +115,7 @@ public class DeltaServiceImplTests extends GroovyTestCase
   /**
    * Test for save as new user custom delta definition
    */
-  void testSaveAsNew()
+  private void do_testSaveAsNew()
   {
     // saving name1/desc1
     CustomDeltaDefinition definition = toCustomDeltaDefinition(cdd)
@@ -172,5 +174,23 @@ public class DeltaServiceImplTests extends GroovyTestCase
   {
     return customDeltaDefinitionSerializer.deserialize(JsonUtils.compactPrint(cdd),
                                                        customDeltaDefinitionSerializer.contentVersion)
+  }
+
+  void "testSave"()
+  {
+    when:
+    do_testSave()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testSaveAsNew"()
+  {
+    when:
+    do_testSaveAsNew()
+
+    then:
+    noExceptionThrown()
   }
 }

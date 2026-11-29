@@ -16,8 +16,11 @@
 
 package org.linkedin.glu.console.domain
 
-import grails.test.mixin.TestMixin
-import grails.test.mixin.integration.IntegrationTestMixin
+import spock.lang.Specification
+import static org.junit.Assert.*
+import grails.testing.mixin.integration.Integration
+import grails.gorm.transactions.Rollback
+
 import org.linkedin.glu.console.provisioner.services.storage.SystemStorageImpl
 import org.linkedin.glu.provisioner.core.model.SystemEntry
 import org.linkedin.glu.provisioner.core.model.SystemModel
@@ -26,8 +29,9 @@ import org.linkedin.glu.orchestration.engine.system.SystemService
 
 /**
  * @author yan@pongasoft.com */
-@TestMixin(IntegrationTestMixin)
-public class DbSystemModelIntegrationTests extends GroovyTestCase
+@Integration
+@Rollback
+class DbSystemModelIntegrationSpec extends Specification
 {
   /**
    * Injected */
@@ -41,7 +45,7 @@ public class DbSystemModelIntegrationTests extends GroovyTestCase
   /**
    * Test for find systems api
    */
-  public void testFindSystems()
+  private void do_testFindSystems()
   {
     // adding system 1 in fabric f1
     systemService.saveCurrentSystem(m('f1',
@@ -109,7 +113,7 @@ public class DbSystemModelIntegrationTests extends GroovyTestCase
   /**
    * Testing the fact that a nullable size column is added
    */
-  public void testAddSizeColumn()
+  private void do_testAddSizeColumn()
   {
     // adding system 1 in fabric f1
     systemService.saveCurrentSystem(m('f1',
@@ -121,7 +125,8 @@ public class DbSystemModelIntegrationTests extends GroovyTestCase
     int size = model.size
     assertNotNull(model.size)
     model.size = null
-    if(!model.save())
+    // flush mode is COMMIT (see application.yml): the update must be flushed for the query below
+    if(!model.save(flush: true))
     {
       fail("cannot save model")
     }
@@ -147,4 +152,21 @@ public class DbSystemModelIntegrationTests extends GroovyTestCase
     return model
   }
 
+  void "testFindSystems"()
+  {
+    when:
+    do_testFindSystems()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testAddSizeColumn"()
+  {
+    when:
+    do_testAddSizeColumn()
+
+    then:
+    noExceptionThrown()
+  }
 }

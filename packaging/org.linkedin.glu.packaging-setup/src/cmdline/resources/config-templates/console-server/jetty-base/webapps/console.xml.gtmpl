@@ -1,5 +1,5 @@
 <?xml version="1.0"  encoding="ISO-8859-1"?>
-<!DOCTYPE Configure PUBLIC "-//Mort Bay Consulting//DTD Configure//EN" "http://jetty.eclipse.org/configure.dtd">
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "https://jetty.org/configure_10_0.dtd">
 
 <!--
   ~ Copyright (c) 2010-2010 LinkedIn, Inc
@@ -18,12 +18,13 @@
   ~ the License.
   -->
 
-<Configure class="org.eclipse.jetty.webapp.WebAppContext">
-  <Call class="org.eclipse.jetty.util.log.Log" name="debug"><Arg>Configure console-jetty-context.xml</Arg></Call>
+<!-- jetty 12 / ee11 (jakarta servlet 6.1) -->
+<Configure class="org.eclipse.jetty.ee11.webapp.WebAppContext">
   <Set name="contextPath">${consoleMetaModel.internalPath}</Set>
   <Set name="war"><%= configTokens.consoleWarPath ?: "<SystemProperty name=\"org.linkedin.glu.console.root\"/>/glu/repository/exploded-wars/org.linkedin.glu.console-webapp-${consoleMetaModel.version}" %></Set>
-  <Set name="tempDirectory"><SystemProperty name="org.linkedin.glu.console.root"/>/tmp</Set>
+  <Set name="tempDirectory">
+    <New class="java.io.File"><Arg><SystemProperty name="org.linkedin.glu.console.root"/>/tmp</Arg></New>
+  </Set>
   <Set name="extraClasspath"><SystemProperty name="org.linkedin.glu.console.plugins.classpath"/></Set>
   <Set name="maxFormContentSize">${org.linkedin.util.lang.MemorySize.parse((configTokens.maxFormContentSize ?: '200k').toString()).sizeInBytes}</Set>
 </Configure>
-

@@ -84,9 +84,6 @@ dependencies {
   implementation "org.apache.grails:grails-gsp"
   implementation "org.apache.grails:grails-data-hibernate5"
 
-  // the war is deployed in jetty (console-server): the embedded container is only for bootRun
-  providedRuntime "org.springframework.boot:spring-boot-starter-tomcat"
-
   runtimeOnly spec.external.hsqldb
   runtimeOnly "com.zaxxer:HikariCP"
   runtimeOnly spec.external.slf4jLog4j
@@ -96,12 +93,21 @@ dependencies {
   testImplementation "org.spockframework:spock-core"
   testImplementation spec.external.junit
 
-  integrationTestImplementation "org.apache.grails:grails-testing-support-core"
+  integrationTestImplementation "org.apache.grails.testing:grails-testing-support-core"
+  integrationTestImplementation "org.apache.grails.testing:grails-test-core"
 }
 
-// java 25 / sigar / snappy
 tasks.withType(Test).configureEach {
   useJUnitPlatform()
+  // spock (2.4-groovy-5.0, from the grails bom) refuses to run on groovy 6 otherwise
+  systemProperty 'spock.iKnowWhatImDoing.disableGroovyVersionCheck', 'true'
+  jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
+
+// same for the spock compiler (ast transform)
+tasks.withType(GroovyCompile).matching { it.name.toLowerCase().contains('test') }.configureEach {
+  groovyOptions.fork = true
+  groovyOptions.forkOptions.jvmArgs += ['-Dspock.iKnowWhatImDoing.disableGroovyVersionCheck=true']
 }
 
 tasks.withType(JavaExec).configureEach {
@@ -145,6 +151,12 @@ console.commandsService.commandExecutionIOStorage.filesystem.rootDir="${buildDir
   }
 }
 
+// the integration tests use the same generated configuration (keys, commands directory)
+tasks.named('integrationTest').configure { t ->
+  t.dependsOn devConfig
+  t.systemProperty 'org.linkedin.glu.console.dev.config.location', devConfigFile.get().asFile.path
+}
+
 tasks.named('bootRun').configure { t ->
   t.dependsOn devConfig
   t.systemProperty 'org.linkedin.glu.console.dev.config.location', devConfigFile.get().asFile.path
@@ -158,6 +170,12 @@ tasks.named('war').configure { War t ->
   t.archiveClassifier.set('')
   t.archiveFileName.set("${project.name}-${project.version}.war")
   t.destinationDirectory.set(layout.buildDirectory.dir('distributions'))
+  // the war is deployed in jetty (console-server) which provides the servlet api: the embedded
+  // container (tomcat) is only used by bootRun / bootWar
+  // (note that 'providedRuntime' cannot be used as it would also remove spring-web)
+  t.classpath = t.classpath.filter { File f ->
+    !(f.name ==~ /(tomcat-embed-.*|spring-boot-tomcat-.*|spring-boot-starter-tomcat-.*|jakarta\.servlet-api-.*)\.jar/)
+  }
 }
 
 tasks.named('bootWar').configure { t ->

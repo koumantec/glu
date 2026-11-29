@@ -16,6 +16,12 @@
 
 package org.linkedin.glu.console.domain
 
+import spock.lang.Specification
+import groovy.test.GroovyAssert
+import static org.junit.Assert.*
+import grails.testing.mixin.integration.Integration
+import grails.gorm.transactions.Rollback
+
 import org.linkedin.glu.orchestration.engine.delta.CustomDeltaDefinitionStorageImpl
 import org.linkedin.glu.orchestration.engine.delta.CustomDeltaDefinitionSerializer
 import org.linkedin.groovy.util.json.JsonUtils
@@ -27,7 +33,9 @@ import com.fasterxml.jackson.core.JsonParseException
 
 /**
  * @author yan@pongasoft.com */
-public class CustomDeltaDefinitionStorageTests extends GroovyTestCase
+@Integration
+@Rollback
+class CustomDeltaDefinitionStorageIntegrationSpec extends Specification
 {
   CustomDeltaDefinitionStorageImpl customDeltaDefinitionStorage
 
@@ -68,7 +76,7 @@ public class CustomDeltaDefinitionStorageTests extends GroovyTestCase
   /**
    * Test for save functionnality
    */
-  public void testSave()
+  private void do_testSave()
   {
     assertEquals(0, customDeltaDefinitionStorage.findAllByUsername('user1', true, [:]).list.size())
     assertEquals(0, customDeltaDefinitionStorage.findAllByUsername('user1', false, [:]).list.size())
@@ -117,7 +125,8 @@ public class CustomDeltaDefinitionStorageTests extends GroovyTestCase
       new UserCustomDeltaDefinition(customDeltaDefinition: toCustomDeltaDefinition(cdd),
                                     username: null)
 
-    assertTrue(customDeltaDefinitionStorage.save(ud1N))
+    boolean ud1NSaved = customDeltaDefinitionStorage.save(ud1N)
+    assertTrue("${ud1N.errors}".toString(), ud1NSaved)
 
     // adding another one for user 1
     cdd.name = 'd2'
@@ -152,7 +161,7 @@ public class CustomDeltaDefinitionStorageTests extends GroovyTestCase
   /**
    * Test for constraint: shareable should be <code>true</code> when no username
    */
-  void testShareableShouldBeTrueWhenNoUser()
+  private void do_testShareableShouldBeTrueWhenNoUser()
   {
     // creating an entry with no username
     UserCustomDeltaDefinition ud1N =
@@ -171,7 +180,7 @@ public class CustomDeltaDefinitionStorageTests extends GroovyTestCase
   /**
    * Test for constraint: name and description must match
    */
-  void testNameAndDescriptionConstraints()
+  private void do_testNameAndDescriptionConstraints()
   {
     // creating an entry
     UserCustomDeltaDefinition ud11 =
@@ -194,7 +203,7 @@ public class CustomDeltaDefinitionStorageTests extends GroovyTestCase
   /**
    * Make sure that content is always valid...
    */
-  void testUpdateContent()
+  private void do_testUpdateContent()
   {
     assertNull(customDeltaDefinitionStorage.findByUsernameAndName('user1', 'd1'))
 
@@ -207,7 +216,7 @@ public class CustomDeltaDefinitionStorageTests extends GroovyTestCase
       customDeltaDefinitionStorage.findByUsernameAndName('user1', 'd1')
 
     // not a json string... should fail (using updateContent method)
-    shouldFail(JsonParseException) {
+    GroovyAssert.shouldFail(JsonParseException) {
       ud11Read.updateContent('abc')
     }
 
@@ -224,7 +233,7 @@ public class CustomDeltaDefinitionStorageTests extends GroovyTestCase
   /**
    * Test fror deleting a custom delta definition
    */
-  void testDelete()
+  private void do_testDelete()
   {
     assertNull(customDeltaDefinitionStorage.findByUsernameAndName('user1', 'd1'))
 
@@ -252,5 +261,50 @@ public class CustomDeltaDefinitionStorageTests extends GroovyTestCase
   {
     return customDeltaDefinitionSerializer.deserialize(JsonUtils.compactPrint(cdd),
                                                        customDeltaDefinitionSerializer.contentVersion)
+  }
+
+  void "testSave"()
+  {
+    when:
+    do_testSave()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testShareableShouldBeTrueWhenNoUser"()
+  {
+    when:
+    do_testShareableShouldBeTrueWhenNoUser()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testNameAndDescriptionConstraints"()
+  {
+    when:
+    do_testNameAndDescriptionConstraints()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testUpdateContent"()
+  {
+    when:
+    do_testUpdateContent()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testDelete"()
+  {
+    when:
+    do_testDelete()
+
+    then:
+    noExceptionThrown()
   }
 }

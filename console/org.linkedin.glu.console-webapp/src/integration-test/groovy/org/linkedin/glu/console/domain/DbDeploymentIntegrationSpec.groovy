@@ -16,6 +16,11 @@
 
 package org.linkedin.glu.console.domain
 
+import spock.lang.Specification
+import static org.junit.Assert.*
+import grails.testing.mixin.integration.Integration
+import grails.gorm.transactions.Rollback
+
 import org.linkedin.glu.console.provisioner.services.storage.DeploymentStorageImpl
 import org.linkedin.glu.orchestration.engine.deployment.ArchivedDeployment
 import org.linkedin.glu.provisioner.plan.api.LeafStepCompletionStatus
@@ -24,13 +29,12 @@ import org.linkedin.util.clock.SettableClock
 import org.linkedin.util.clock.Timespan
 import org.linkedin.glu.provisioner.plan.api.IStepCompletionStatus.Status
 import org.linkedin.glu.orchestration.engine.deployment.DeploymentService
-import grails.test.mixin.TestMixin
-import grails.test.mixin.integration.IntegrationTestMixin
 
 /**
  * @author yan@pongasoft.com */
-@TestMixin(IntegrationTestMixin)
-public class DbDeploymentIntegrationTests extends GroovyTestCase
+@Integration
+@Rollback
+class DbDeploymentIntegrationSpec extends Specification
 {
   Clock clock = new SettableClock()
 
@@ -41,7 +45,7 @@ public class DbDeploymentIntegrationTests extends GroovyTestCase
     deploymentService.deploymentService.deploymentStorage
   }
 
-  public void testIncludeDetails()
+  private void do_testIncludeDetails()
   {
     ArchivedDeployment deployment = deploymentStorage.startDeployment("d1",
                                                                       "f1",
@@ -65,5 +69,14 @@ public class DbDeploymentIntegrationTests extends GroovyTestCase
     res = deploymentStorage.getArchivedDeployments("f1", false, [:])
     assertEquals(1, res.count)
     assertNull(res.deployments.iterator().next().details)
+  }
+
+  void "testIncludeDetails"()
+  {
+    when:
+    do_testIncludeDetails()
+
+    then:
+    noExceptionThrown()
   }
 }

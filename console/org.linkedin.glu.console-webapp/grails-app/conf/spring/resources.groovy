@@ -18,6 +18,7 @@
 import jakarta.servlet.DispatcherType
 import net.sf.ehcache.CacheManager
 import org.apache.shiro.web.mgt.DefaultWebSecurityManager
+import org.springframework.beans.factory.config.MethodInvokingFactoryBean
 import org.linkedin.glu.console.realms.GluShiroFilter
 import org.linkedin.glu.console.utils.GluEhCacheFactory
 import org.linkedin.glu.console.realms.ShiroLdapRealm
@@ -69,6 +70,13 @@ beans = {
 
   shiroSecurityManager(DefaultWebSecurityManager) {
     realm = ref('shiroRealm')
+  }
+
+  // like the grails shiro plugin: the security manager is also accessible outside of a request
+  // (ex: deployment threads auditing with AuditLog.getCurrentPrincipal())
+  shiroSecurityManagerSingleton(MethodInvokingFactoryBean) {
+    staticMethod = 'org.apache.shiro.SecurityUtils.setSecurityManager'
+    arguments = [ref('shiroSecurityManager')]
   }
 
   shiroFilter(FilterRegistrationBean) {

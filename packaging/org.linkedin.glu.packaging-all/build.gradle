@@ -268,7 +268,7 @@ setup()
     echo "### Setting up..."
     \$GLU_HOME/bin/setup.sh -D --keys-root \$GLU_HOME/models/tutorial/keys -o \$GLU_SETUP_DIST_DIR ${metaModelFile.canonicalPath}
     echo "### Initializing console..."
-    for file in \$GLU_SETUP_DIST_DIR/consoles/*/jetty-*/logs
+    for file in \$GLU_SETUP_DIST_DIR/consoles/*/jetty-base/logs
     do
       touch \$file/console.log
     done
@@ -353,12 +353,12 @@ stop()
 
 tailAll()
 {
-  exec tail -f \$GLU_SETUP_DIST_DIR/zookeeper-clusters/*/*/logs/*.log \$GLU_SETUP_DIST_DIR/consoles/*/jetty-*/logs/*.log \$GLU_SETUP_DIST_DIR/agents/*/data/logs/*.log \$GLU_SETUP_DIST_DIR/agents/*/data/logs/*.out
+  exec tail -f \$GLU_SETUP_DIST_DIR/zookeeper-clusters/*/*/logs/*.log \$GLU_SETUP_DIST_DIR/consoles/*/jetty-base/logs/*.log \$GLU_SETUP_DIST_DIR/agents/*/data/logs/*.log \$GLU_SETUP_DIST_DIR/agents/*/data/logs/*.out
 }
 
 tail()
 {
-  exec tail -f \$GLU_SETUP_DIST_DIR/zookeeper-clusters/*/*/logs/zookeeper.log \$GLU_SETUP_DIST_DIR/consoles/*/jetty-*/logs/console.log \$GLU_SETUP_DIST_DIR/agents/*/data/logs/org.linkedin.glu.agent-server.out
+  exec tail -f \$GLU_SETUP_DIST_DIR/zookeeper-clusters/*/*/logs/zookeeper.log \$GLU_SETUP_DIST_DIR/consoles/*/jetty-base/logs/console.log \$GLU_SETUP_DIST_DIR/agents/*/data/logs/org.linkedin.glu.agent-server.out
 }
 
 usage()

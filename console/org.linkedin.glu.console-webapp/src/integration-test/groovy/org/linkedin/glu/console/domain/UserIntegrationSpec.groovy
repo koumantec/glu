@@ -17,11 +17,18 @@
 
 package org.linkedin.glu.console.domain
 
+import spock.lang.Specification
+import static org.junit.Assert.*
+import grails.testing.mixin.integration.Integration
+import grails.gorm.transactions.Rollback
+
 /**
  * @author ypujante@linkedin.com */
-class UserIntegrationTests extends GroovyTestCase
+@Integration
+@Rollback
+class UserIntegrationSpec extends Specification
 {
-  public void testRoles()
+  private void do_testRoles()
   {
     User user = new User(username: 'user1')
     assertNotNull(user.save())
@@ -126,5 +133,14 @@ class UserIntegrationTests extends GroovyTestCase
   private boolean toGroovyTruth(b)
   {
     !(!b)
+  }
+
+  void "testRoles"()
+  {
+    when:
+    do_testRoles()
+
+    then:
+    noExceptionThrown()
   }
 }

@@ -45,9 +45,12 @@ class UserCustomDeltaDefinition
         return false
       }
     })
-    // name of this entry must be unique for a given user only...
-    name(nullable: false, blank: false, unique: 'username', validator: { val, obj ->
-      return val == obj.customDeltaDefinition?.name
+    // name of this entry must be unique for a given user only... (note that GORM 8 'unique'
+    // constraint ignores a null username which is a valid "user" here, hence the custom validator)
+    name(nullable: false, blank: false, validator: { val, obj ->
+      if(val != obj.customDeltaDefinition?.name)
+        return false
+      return obj.isNameUniqueForUser() ? true : 'unique'
     })
     description(nullable: true, blank: true, validator: { val, obj ->
       return val == obj.customDeltaDefinition?.description
@@ -140,6 +143,38 @@ class UserCustomDeltaDefinition
     getContent()
   }
 
+  /**
+   * @return <code>true</code> if there is no other entry with the same name for the same user
+   * (<code>null</code> being a user)
+   */
+  boolean isNameUniqueForUser()
+  {
+    UserCustomDeltaDefinition.withSession { session ->
+      // do not flush the session while validating (this object may be the one being flushed)
+      // (hibernate is not a compile time dependency of this module: org.hibernate.FlushMode.MANUAL)
+      def flushMode = session.hibernateFlushMode
+      session.hibernateFlushMode = Enum.valueOf(flushMode.getClass(), 'MANUAL')
+      try
+      {
+        def others = UserCustomDeltaDefinition.createCriteria().list {
+          eq('name', name)
+          if(username == null)
+            isNull('username')
+          else
+            eq('username', username)
+          if(id != null)
+            ne('id', id)
+          projections { id() }
+        }
+        return others.isEmpty()
+      }
+      finally
+      {
+        session.hibernateFlushMode = flushMode
+      }
+    }
+  }
+
   String getPrettyPrintedContent()
   {
     return customDeltaDefinitionSerializer?.serialize(customDeltaDefinition, true)
@@ -153,9 +188,19 @@ class UserCustomDeltaDefinition
   void updateContent(String content)
   {
     _customDeltaDefinition = customDeltaDefinitionSerializer?.deserialize(content, contentVersion)
-    this.content = null
+    resetContent()
     name = _customDeltaDefinition.name
     description = _customDeltaDefinition.description
+  }
+
+  /**
+   * hibernate (field access) reads the field directly (dirty checking) so the content is recomputed
+   * right away when possible (it used to be computed lazily by the getter)
+   */
+  private void resetContent()
+  {
+    this.content = null
+    getContent()
   }
 
   CustomDeltaDefinition getCustomDeltaDefinition()
@@ -180,7 +225,7 @@ class UserCustomDeltaDefinition
   void setCustomDeltaDefinition(CustomDeltaDefinition customDeltaDefinition)
   {
     _customDeltaDefinition = customDeltaDefinition
-    this.content = null
+    resetContent()
     name = customDeltaDefinition.name
     description = customDeltaDefinition.description
   }
@@ -200,6 +245,7 @@ class UserCustomDeltaDefinition
     'customDeltaDefinition',
     '_customDeltaDefinition',
     'customDeltaDefinitionSerializer',
-    'prettyPrintedContent'
+    'prettyPrintedContent',
+    'nameUniqueForUser'
   ]
 }

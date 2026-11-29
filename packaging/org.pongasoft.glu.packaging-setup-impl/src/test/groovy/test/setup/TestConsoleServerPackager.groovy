@@ -31,11 +31,9 @@ public class TestConsoleServerPackager extends BasePackagerTest
 
       def inputPackage = shell.mkdirs("/dist/org.linkedin.glu.console-server-${GLU_VERSION}")
 
-      def jettyDistribution = "jetty-distribution-${JETTY_VERSION}"
+      def jettyDistribution = "jetty-home-${JETTY_VERSION}"
       def jettyPackage = shell.mkdirs(inputPackage.createRelative(jettyDistribution))
       shell.saveContent(jettyPackage.'/lib/acme.jar', 'this is the jar')
-      shell.saveContent(jettyPackage.'/contexts/dummy-context.xml', 'will be deleted')
-      shell.saveContent(jettyPackage.'/webapps/dummy-webapp.war', 'will be deleted')
 
       def packager = new ConsoleServerPackager(packagerContext: createPackagerContext(shell),
                                                outputFolder: shell.mkdirs('/out'),
@@ -78,10 +76,11 @@ JETTY_PORT="8080"
           "/keys": DIRECTORY,
           "/keys/agent.truststore": toBinaryResource(keysRootResource.'agent.truststore'),
           "/keys/console.keystore": toBinaryResource(keysRootResource.'console.keystore'),
+          "/jetty-base": DIRECTORY,
+          "/jetty-base/webapps": DIRECTORY,
+          "/jetty-base/webapps/console.xml": TUTORIAL_CONSOLE_JETTY_CONTEXT,
+          "/jetty-base/webapps/glu.xml": DEFAULT_GLU_JETTY_CONTEXT,
           "/${jettyDistribution}": DIRECTORY,
-          "/${jettyDistribution}/contexts": DIRECTORY,
-          "/${jettyDistribution}/contexts/console-jetty-context.xml": TUTORIAL_CONSOLE_JETTY_CONTEXT,
-          "/${jettyDistribution}/contexts/glu-jetty-context.xml": DEFAULT_GLU_JETTY_CONTEXT,
           "/${jettyDistribution}/lib": DIRECTORY,
           "/${jettyDistribution}/lib/acme.jar": 'this is the jar',
           "/glu": DIRECTORY,
@@ -95,9 +94,6 @@ JETTY_PORT="8080"
           "/glu/repository/tgzs": DIRECTORY,
           "/glu/repository/tgzs/${jettyDistribution}.tar.gz": tarContent(shell, [
             "/${jettyDistribution}": DIRECTORY,
-            "/${jettyDistribution}/contexts": DIRECTORY,
-            "/${jettyDistribution}/contexts/console-jetty-context.xml": TUTORIAL_CONSOLE_JETTY_CONTEXT,
-            "/${jettyDistribution}/contexts/glu-jetty-context.xml": DEFAULT_GLU_JETTY_CONTEXT,
             "/${jettyDistribution}/lib": DIRECTORY,
             "/${jettyDistribution}/lib/acme.jar": 'this is the jar',
           ]),
@@ -145,7 +141,6 @@ consoles << [
     JVM_SIZE: '-Xmx555m',
     plugins: '<extra plugin config>',
     ldap: '<ldap config>',
-    log4j: '<log4j config>',
     'console.defaults': '<console.defaults config>',
     'console.defaults.override': '<console.defaults.override config>',
     security: '<security config>',
@@ -173,12 +168,10 @@ zooKeeperClusters << [
 
       def inputPackage = shell.mkdirs("/dist/org.linkedin.glu.console-server-${GLU_VERSION}")
 
-      def jettyDistribution = "jetty-distribution-${JETTY_VERSION}"
+      def jettyDistribution = "jetty-home-${JETTY_VERSION}"
       def consoleWar = "org.linkedin.glu.console-webapp-${GLU_VERSION}"
       def jettyPackage = shell.mkdirs(inputPackage.createRelative(jettyDistribution))
       shell.saveContent(jettyPackage.'/lib/acme.jar', 'this is the jar')
-      shell.saveContent(jettyPackage.'/contexts/dummy-context.xml', 'will be deleted')
-      shell.saveContent(jettyPackage.'/webapps/dummy-webapp.war', 'will be deleted')
 
       def packager = new ConsoleServerPackager(packagerContext: createPackagerContext(shell),
                                                outputFolder: shell.mkdirs('/out'),
@@ -269,7 +262,8 @@ console.commandsService.commandExecutionIOStorage.memory.maxNumberOfElements = 2
 // By default (undefined), it is unlimited
 // console.deploymentService.deployer.planExecutor.leafExecutorService.fixedThreadPoolSize = 100
 
-log4j = <log4j config>
+// logging: the console logs with log4j (reload4j) and is configured in conf/log4j.xml (the grails
+// log4j DSL does not exist anymore since grails 3)
 
 // ldap configuration
 <ldap config>
@@ -317,11 +311,12 @@ JVM_SIZE="-Xmx555m"
 JETTY_PORT="9090"
 
 """,
+          "/jetty-base": DIRECTORY,
+          "/jetty-base/webapps": DIRECTORY,
+          "/jetty-base/webapps/console.xml":
+            TUTORIAL_CONSOLE_JETTY_CONTEXT.replace('>/console<', '>/ic<').replace('204800', '512000'),
+          "/jetty-base/webapps/glu.xml": DEFAULT_GLU_JETTY_CONTEXT,
           "/${jettyDistribution}": DIRECTORY,
-          "/${jettyDistribution}/contexts": DIRECTORY,
-          "/${jettyDistribution}/contexts/console-jetty-context.xml":
-            TUTORIAL_CONSOLE_JETTY_CONTEXT.replace('/console', '/ic').replace('204800', '512000'),
-          "/${jettyDistribution}/contexts/glu-jetty-context.xml": DEFAULT_GLU_JETTY_CONTEXT,
           "/${jettyDistribution}/lib": DIRECTORY,
           "/${jettyDistribution}/lib/acme.jar": 'this is the jar',
           "/glu": DIRECTORY,
@@ -344,7 +339,7 @@ JETTY_PORT="9090"
   }
 
   public static final String DEFAULT_GLU_JETTY_CONTEXT = '''<?xml version="1.0"  encoding="ISO-8859-1"?>
-<!DOCTYPE Configure PUBLIC "-//Mort Bay Consulting//DTD Configure//EN" "http://jetty.eclipse.org/configure.dtd">
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "https://jetty.org/configure_10_0.dtd">
 
 <!--
   ~ Copyright (c) 2010-2010 LinkedIn, Inc
@@ -362,22 +357,23 @@ JETTY_PORT="9090"
   ~ the License.
   -->
 
-<Configure class="org.eclipse.jetty.server.handler.ContextHandler">
-  <Call class="org.eclipse.jetty.util.log.Log" name="debug"><Arg>Configure glu-jetty-context.xml</Arg></Call>
+<!-- jetty 12 / ee11: serves the glu/ folder (scripts, wars, tgzs...) as static content -->
+<Configure class="org.eclipse.jetty.ee11.webapp.WebAppContext">
   <Set name="contextPath">/glu</Set>
-  <Set name="resourceBase"><SystemProperty name="org.linkedin.glu.console.root"/>/glu/</Set>
-  <Set name="handler">
-    <New class="org.eclipse.jetty.server.handler.ResourceHandler">
-      <Set name="cacheControl">max-age=3600,public</Set>
-    </New>
-  </Set>
-
+  <Set name="war"><SystemProperty name="org.linkedin.glu.console.root"/>/glu/</Set>
+  <Call name="setInitParameter">
+    <Arg>org.eclipse.jetty.servlet.Default.dirAllowed</Arg>
+    <Arg>true</Arg>
+  </Call>
+  <Call name="setInitParameter">
+    <Arg>org.eclipse.jetty.servlet.Default.cacheControl</Arg>
+    <Arg>max-age=3600,public</Arg>
+  </Call>
 </Configure>
-
 '''
 
   public static final String TUTORIAL_CONSOLE_JETTY_CONTEXT = """<?xml version="1.0"  encoding="ISO-8859-1"?>
-<!DOCTYPE Configure PUBLIC "-//Mort Bay Consulting//DTD Configure//EN" "http://jetty.eclipse.org/configure.dtd">
+<!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "https://jetty.org/configure_10_0.dtd">
 
 <!--
   ~ Copyright (c) 2010-2010 LinkedIn, Inc
@@ -396,15 +392,16 @@ JETTY_PORT="9090"
   ~ the License.
   -->
 
-<Configure class="org.eclipse.jetty.webapp.WebAppContext">
-  <Call class="org.eclipse.jetty.util.log.Log" name="debug"><Arg>Configure console-jetty-context.xml</Arg></Call>
+<!-- jetty 12 / ee11 (jakarta servlet 6.1) -->
+<Configure class="org.eclipse.jetty.ee11.webapp.WebAppContext">
   <Set name="contextPath">/console</Set>
   <Set name="war"><SystemProperty name="org.linkedin.glu.console.root"/>/glu/repository/exploded-wars/org.linkedin.glu.console-webapp-${GLU_VERSION}</Set>
-  <Set name="tempDirectory"><SystemProperty name="org.linkedin.glu.console.root"/>/tmp</Set>
+  <Set name="tempDirectory">
+    <New class="java.io.File"><Arg><SystemProperty name="org.linkedin.glu.console.root"/>/tmp</Arg></New>
+  </Set>
   <Set name="extraClasspath"><SystemProperty name="org.linkedin.glu.console.plugins.classpath"/></Set>
   <Set name="maxFormContentSize">204800</Set>
 </Configure>
-
 """
 
   public static final String TUTORIAL_GLU_CONSOLE_WEBAPP = '''/*
@@ -497,39 +494,8 @@ console.commandsService.commandExecutionIOStorage.memory.maxNumberOfElements = 2
 // By default (undefined), it is unlimited
 // console.deploymentService.deployer.planExecutor.leafExecutorService.fixedThreadPoolSize = 100
 
-log4j = {
-    appenders {
-    file name:'file',
-      file:'logs/console.log',
-      layout:pattern(conversionPattern: '%d{yyyy/MM/dd HH:mm:ss.SSS} %p [%c{1}] %m%n')
-    }
-
-    root {
-      info 'file'
-      additivity = false
-    }
-
-    error  'org.codehaus.groovy.grails.web.servlet',  //  controllers
-           'org.codehaus.groovy.grails.web.pages', //  GSP
-           'org.codehaus.groovy.grails.web.sitemesh', //  layouts
-           'org.codehaus.groovy.grails.web.mapping.filter', // URL mapping
-           'org.codehaus.groovy.grails.web.mapping', // URL mapping
-           'org.codehaus.groovy.grails.commons', // core / classloading
-           'org.codehaus.groovy.grails.plugins', // plugins
-           'org.codehaus.groovy.grails.orm.hibernate', // hibernate integration
-           'org.springframework',
-           'org.hibernate'
-
-    info 'grails',
-         'org.linkedin'
-
-    //debug 'com.linkedin.glu.agent.tracker', 'com.linkedin.glu.zookeeper.client'
-
-    //trace 'org.hibernate.SQL', 'org.hibernate.type'
-
-    warn   'org.mortbay.log', 'org.restlet.Component.LogService', 'org.restlet'
-}
-
+// logging: the console logs with log4j (reload4j) and is configured in conf/log4j.xml (the grails
+// log4j DSL does not exist anymore since grails 3)
 
 // ldap configuration
 

@@ -79,11 +79,11 @@ class ShiroLdapRealm extends AuthorizingRealm
       // Get LDAP config for application. Use defaults when no config
       // is provided.
       def appConfig = grailsApplication.config
-      def ldapUrls = appConfig.ldap.server.url ?: []
-      def searchBase = appConfig.ldap.search.base ?: ""
-      def searchUser = appConfig.ldap.search.user ?: ""
-      def searchPass = appConfig.ldap.search.pass ?: ""
-      def usernameAttribute = appConfig.ldap.username.attribute ?: "uid"
+      def ldapUrls = appConfig.getProperty('ldap.server.url', Object, null) ?: []
+      def searchBase = appConfig.getProperty('ldap.search.base', String, "")
+      def searchUser = appConfig.getProperty('ldap.search.user', String, "")
+      def searchPass = appConfig.getProperty('ldap.search.pass', String, "")
+      def usernameAttribute = appConfig.getProperty('ldap.username.attribute', String, "uid")
 
       // Null username is invalid
       if(username == null)

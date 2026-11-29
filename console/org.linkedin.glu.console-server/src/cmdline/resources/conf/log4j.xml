@@ -32,6 +32,8 @@
   <logger name="org.springframework"><level value="warn"/></logger>
   <logger name="org.hibernate"><level value="error"/></logger>
   <logger name="org.grails"><level value="warn"/></logger>
+  <!-- "Accessing config key through dot notation" warnings -->
+  <logger name="org.grails.config.NavigableMap"><level value="error"/></logger>
   <logger name="grails"><level value="info"/></logger>
   <logger name="org.restlet"><level value="warn"/></logger>
   <logger name="org.restlet.Component.LogService"><level value="warn"/></logger>

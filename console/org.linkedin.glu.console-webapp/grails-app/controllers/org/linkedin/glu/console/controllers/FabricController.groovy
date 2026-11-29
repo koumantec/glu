@@ -402,7 +402,7 @@ class FabricController extends ControllerBase
 
     def onFailure = {
       fabricInstance ->
-        response.setStatus(HttpServletResponse.SC_BAD_REQUEST, fabricInstance.errors.toString())
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST)
         render fabricInstance.errors.toString()
     }
 

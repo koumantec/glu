@@ -244,14 +244,16 @@ public class ModelController extends ControllerBase
   private def withCurrentSystemTransaction(Closure closure)
   {
     withLock('ModelController.modifyCurrentSystem') {
+      // GORM 8 / hibernate 5.6: flushing requires a transaction (committing it flushes the session)
       DbCurrentSystem.withNewSession { session ->
         try
         {
-          closure()
+          DbCurrentSystem.withTransaction {
+            closure()
+          }
         }
         finally
         {
-          session.flush()
           session.clear()
         }
       }
@@ -349,6 +351,7 @@ public class ModelController extends ControllerBase
     }
     catch(Throwable th)
     {
+      log.warn("error while uploading the model", th)
       response.sendError(HttpServletResponse.SC_BAD_REQUEST, th.message)
     }
   }

@@ -50,7 +50,12 @@ class UserPreferencesInterceptor
 
   boolean before()
   {
-        if(!request.user)
+        // the error dispatch (ex: 404 page, which is a forward when deployed as a war, see spring
+        // boot ErrorPageFilter) runs outside of the hibernate session (no open session in view)
+        // and the request has already been initialized by the original dispatch
+        if(!request.user ||
+           request.dispatcherType == jakarta.servlet.DispatcherType.ERROR ||
+           request.getAttribute(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE) != null)
         {
           return true
         }

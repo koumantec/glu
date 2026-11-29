@@ -16,13 +16,15 @@
 
 package org.linkedin.glu.console.domain
 
-import grails.test.GrailsUnitTestCase
+import spock.lang.Specification
+import static org.junit.Assert.*
+
 
 /**
  * @author ypujante@linkedin.com */
-class UserTests extends GrailsUnitTestCase
+class UserSpec extends Specification
 {
-  public void testRoleName()
+  private void do_testRoleName()
   {
     assertTrue(RoleName.USER.implies(RoleName.USER))
     assertFalse(RoleName.USER.implies(RoleName.RELEASE))
@@ -37,7 +39,7 @@ class UserTests extends GrailsUnitTestCase
     assertTrue(RoleName.ADMIN.implies(RoleName.ADMIN))
   }
 
-  public void testPassword()
+  private void do_testPassword()
   {
     def credentials = new DbUserCredentials(username: 'foo')
 
@@ -46,7 +48,7 @@ class UserTests extends GrailsUnitTestCase
     assertTrue(credentials.validatePassword("abcd"))
   }
 
-  public void testPasswordBackwardCompatibility()
+  private void do_testPasswordBackwardCompatibility()
   {
     def credentials = new DbUserCredentials(username: 'foo')
 
@@ -54,5 +56,32 @@ class UserTests extends GrailsUnitTestCase
     credentials.oneWayHashPassword = DbUserCredentials.computeOneWayHash("abcd")
 
     assertTrue(credentials.validatePassword("abcd"))
+  }
+
+  void "testRoleName"()
+  {
+    when:
+    do_testRoleName()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testPassword"()
+  {
+    when:
+    do_testPassword()
+
+    then:
+    noExceptionThrown()
+  }
+
+  void "testPasswordBackwardCompatibility"()
+  {
+    when:
+    do_testPasswordBackwardCompatibility()
+
+    then:
+    noExceptionThrown()
   }
 }

@@ -387,8 +387,7 @@ public class PlanController extends ControllerBase
     }
     else
     {
-      response.setStatus(HttpServletResponse.SC_NO_CONTENT,
-                         'no plan current deployments')
+      response.setStatus(HttpServletResponse.SC_NO_CONTENT) // 'no plan current deployments'
       render ''
     }
   }
@@ -467,7 +466,7 @@ public class PlanController extends ControllerBase
     }
     else
     {
-      response.setStatus(HttpServletResponse.SC_NO_CONTENT, 'no plan created (no delta)')
+      response.setStatus(HttpServletResponse.SC_NO_CONTENT) // no plan created (no delta)
       render ''
     }
   }

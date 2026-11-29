@@ -16,6 +16,12 @@
 
 package org.linkedin.glu.console.services
 
+import spock.lang.Specification
+import groovy.test.GroovyAssert
+import static org.junit.Assert.*
+import grails.testing.mixin.integration.Integration
+import grails.gorm.transactions.Rollback
+
 import org.linkedin.glu.orchestration.engine.agents.AgentsServiceImpl
 import org.linkedin.glu.agent.api.Agent
 import org.linkedin.zookeeper.tracker.TrackedNode
@@ -32,13 +38,15 @@ import org.linkedin.groovy.util.io.DataMaskingInputStream
 
 /**
  * @author yan@pongasoft.com */
-public class AgentsServiceIntegrationTests extends GroovyTestCase
+@Integration
+@Rollback
+class AgentsServiceIntegrationSpec extends Specification
 {
   AgentsServiceImpl _agentsServiceImpl
   PluginServiceImpl pluginService
   def authorizationService
 
-  public void testStreamFileContent()
+  private void do_testStreamFileContent()
   {
     def agent = [getFileContent: { args -> return args.fileContent} ]
     def trackerService = [getAgentInfo: {Fabric fabric, String agentName ->
@@ -85,7 +93,7 @@ public class AgentsServiceIntegrationTests extends GroovyTestCase
     // outside /export/content/glu, RELEASE => NOT OK
     executingPrincipalRole = "RELEASE"
     content = "c3"
-    def message = shouldFail(AccessControlException) {
+    def message = shouldFailWithMessage(AccessControlException) {
 
       _agentsServiceImpl.streamFileContent([fabric: new Fabric(name: 'f1'),
                                            id: 'a1',
@@ -118,5 +126,22 @@ public class AgentsServiceIntegrationTests extends GroovyTestCase
         assertEquals(content, fc.text)
       }
     }
+  }
+
+  /**
+   * GroovyTestCase.shouldFail returned the message of the exception
+   */
+  private static String shouldFailWithMessage(Class<? extends Throwable> clazz, Closure closure)
+  {
+    GroovyAssert.shouldFail(clazz, closure).message
+  }
+
+  void "testStreamFileContent"()
+  {
+    when:
+    do_testStreamFileContent()
+
+    then:
+    noExceptionThrown()
   }
 }
