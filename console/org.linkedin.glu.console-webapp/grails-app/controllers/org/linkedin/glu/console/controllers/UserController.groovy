@@ -26,7 +26,7 @@ import org.linkedin.glu.console.domain.RoleName
 
 class UserController extends ControllerBase
 {
-  def index() { redirect(action: list, params: params) }
+  def index() { redirect(action: 'list', params: params) }
   // the delete and update actions only accept POST requests
   static allowedMethods = [delete: 'POST', update: 'POST']
 
@@ -45,7 +45,7 @@ class UserController extends ControllerBase
     if(!userInstance)
     {
       flash.warning = "User not found with id ${params.id}"
-      redirect(action: list)
+      redirect(action: 'list')
     }
     else
     { return [userInstance: userInstance] }
@@ -62,21 +62,21 @@ class UserController extends ControllerBase
           audit('user.delete', userInstance.username)
           userInstance.setRoles(null)
           userInstance.save([flush: true])
-          User.executeUpdate("delete User u where u.id=?", [userInstance.id])
-          DbUserCredentials.executeUpdate("delete DbUserCredentials duc where duc.username=?", [userInstance.username])
+          User.executeUpdate("delete User u where u.id=:id", [id: userInstance.id])
+          DbUserCredentials.executeUpdate("delete DbUserCredentials duc where duc.username=:username", [username: userInstance.username])
           flash.success = "User ${params.id} deleted"
-          redirect(action: list)
+          redirect(action: 'list')
         }
         catch (org.springframework.dao.DataIntegrityViolationException e)
         {
           flashException("User ${params.id} could not be deleted", e)
-          redirect(action: show, id: params.id)
+          redirect(action: 'show', id: params.id)
         }
       }
       else
       {
         flash.warning = "User not found with id ${params.id}"
-        redirect(action: list)
+        redirect(action: 'list')
       }
     }
   }
@@ -88,7 +88,7 @@ class UserController extends ControllerBase
     if(!userInstance)
     {
       flash.warning = "User not found with id ${params.id}"
-      redirect(action: list)
+      redirect(action: 'list')
     }
     else
     {
@@ -121,7 +121,7 @@ class UserController extends ControllerBase
         {
           flash.success = "User ${userInstance.username} updated"
           audit('user.updated', userInstance.username, "roles: ${role}")
-          redirect(action: show, id: userInstance.id)
+          redirect(action: 'show', id: userInstance.id)
         }
         else
         {
@@ -131,7 +131,7 @@ class UserController extends ControllerBase
       else
       {
         flash.warning = "User not found with id ${params.id}"
-        redirect(action: list)
+        redirect(action: 'list')
       }
     }
   }

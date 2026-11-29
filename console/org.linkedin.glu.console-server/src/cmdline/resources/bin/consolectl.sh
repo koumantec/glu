@@ -28,10 +28,13 @@ BASEDIR="$( cd -P "$( dirname "$SOURCE" )/.." && pwd )"
 cd $BASEDIR
 CONF_DIR=$BASEDIR/conf
 
+# jetty 12: JETTY_HOME is the (untouched) distribution, JETTY_BASE the console instance
 JETTY_DISTRIBUTION=$BASEDIR/@jetty.distribution@
+JETTY_HOME=$JETTY_DISTRIBUTION
+JETTY_BASE=$BASEDIR/jetty-base
 
 # log dir
-LOG_DIR=$JETTY_DISTRIBUTION/logs
+LOG_DIR=$JETTY_BASE/logs
 
 if [ ! -d $LOG_DIR ]; then
   mkdir $LOG_DIR
@@ -65,8 +68,9 @@ if [ -f $GLU_USER_CONFIG_DIR/post_master_conf.sh ]; then
 fi
 
 # Java Tuning Options (heap & generations sizes; GC tuning)
-JVM_TUNING_OPTIONS="$JVM_SIZE $JVM_SIZE_NEW $JVM_SIZE_PERM $JVM_GC_TYPE $JVM_GC_OPTS $JVM_GC_LOG"
+JVM_TUNING_OPTIONS="$JVM_SIZE $JVM_SIZE_NEW $JVM_SIZE_PERM $JVM_GC_TYPE $JVM_GC_OPTS $JVM_GC_LOG $JVM_JAVA25_OPTS"
 
-JAVA_OPTIONS="$JAVA_OPTIONS $JVM_TUNING_OPTIONS $JVM_APP_INFO -Dorg.linkedin.glu.console.config.location=$BASEDIR/conf/glu-console-webapp.groovy -Dorg.linkedin.glu.console.keys.dir=$BASEDIR/keys -Dorg.linkedin.glu.console.plugins.classpath=$PLUGINS_CLASSPATH -Dorg.linkedin.glu.console.root=$BASEDIR"
+# note: jetty 12 jetty.sh rejects system properties without a value
+JAVA_OPTIONS="$JAVA_OPTIONS $JVM_TUNING_OPTIONS $JVM_APP_INFO -Dorg.linkedin.glu.console.config.location=$BASEDIR/conf/glu-console-webapp.groovy -Dorg.linkedin.glu.console.keys.dir=$BASEDIR/keys -Dorg.linkedin.glu.console.plugins.classpath=${PLUGINS_CLASSPATH:-$BASEDIR/glu/repository/plugins} -Dorg.linkedin.glu.console.root=$BASEDIR -Dorg.linkedin.glu.console.log.dir=$LOG_DIR -Dlog4j.configuration=file:$CONF_DIR/log4j.xml -Dorg.springframework.boot.logging.LoggingSystem=none"
 
-JAVA="$JAVA_CMD" JAVA_OPTIONS="$JAVA_OPTIONS" JETTY_PORT="$JETTY_PORT" $JETTY_CMD "$@"
+JAVA="$JAVA_CMD" JAVA_OPTIONS="$JAVA_OPTIONS" JETTY_HOME="$JETTY_HOME" JETTY_BASE="$JETTY_BASE" JETTY_RUN="$LOG_DIR" JETTY_ARGS="jetty.http.port=$JETTY_PORT $JETTY_ARGS" $JETTY_CMD "$@"

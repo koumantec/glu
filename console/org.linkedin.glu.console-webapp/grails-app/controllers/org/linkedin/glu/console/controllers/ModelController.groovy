@@ -186,7 +186,7 @@ public class ModelController extends ControllerBase
     }
   }
 
-  def upload = load
+  def upload() { load() }
 
   private def doSaveCurrentSystem()
   {

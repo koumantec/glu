@@ -15,6 +15,9 @@
  * the License.
  */
 
+package org.linkedin.glu.console
+
+
 
 import org.apache.shiro.mgt.DefaultSecurityManager
 import org.apache.shiro.mgt.SecurityManager
@@ -60,7 +63,10 @@ class BootStrap {
 
     def config = grailsApplication.config
 
-    servletContext.consoleConfig = consoleConfig
+    // grails 8: the servlet context is not always provided to the init closure
+    servletContext = servletContext ?: grailsApplication.mainContext.servletContext
+    if(servletContext)
+      servletContext.consoleConfig = consoleConfig
 
     // setup ivy url handler
     def ivySettings = config.console.ivySettingsURL

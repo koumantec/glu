@@ -15,6 +15,9 @@
 * the License.
 */
 
+package org.linkedin.glu.console
+
+
 import org.linkedin.glu.console.domain.RoleName
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory

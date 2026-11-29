@@ -14,6 +14,9 @@
  * the License.
  */
 
+package org.linkedin.glu.console
+
+
 import groovy.json.JsonOutput
 
 /**

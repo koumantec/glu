@@ -119,7 +119,9 @@ public class SystemStorageImpl implements SystemStorage
   @Override
   boolean deleteCurrentSystem(String fabric)
   {
-    DbCurrentSystem.executeUpdate("delete DbCurrentSystem s where s.fabric=?", [fabric]) == 1
+    DbCurrentSystem.withTransaction {
+      DbCurrentSystem.executeUpdate("delete DbCurrentSystem s where s.fabric=:fabric", [fabric: fabric]) == 1
+    }
   }
 
   @Override

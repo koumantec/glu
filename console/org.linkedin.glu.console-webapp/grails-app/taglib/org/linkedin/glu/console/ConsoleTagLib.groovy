@@ -15,6 +15,9 @@
  * the License.
  */
 
+package org.linkedin.glu.console
+
+
 
 import org.linkedin.glu.groovy.utils.collections.GluGroovyCollectionUtils
 

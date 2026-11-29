@@ -50,4 +50,5 @@ include ':libs:utils-misc:org.linkedin.util-core',
         ':utils:org.linkedin.glu.utils.log4j-test-config',
         ':utils:org.linkedin.glu.utils'
 
-include ':console:org.linkedin.glu.console-webapp'
+include ':console:org.linkedin.glu.console-webapp',
+        ':console:org.linkedin.glu.console-server'

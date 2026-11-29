@@ -34,7 +34,9 @@ public class CustomDeltaDefinitionStorageImpl implements CustomDeltaDefinitionSt
   boolean save(UserCustomDeltaDefinition definition)
   {
     definition = autoWire(definition)
-    definition.save([flush: true])
+    UserCustomDeltaDefinition.withTransaction {
+      definition.save([flush: true])
+    }
   }
 
   @Override
@@ -47,8 +49,10 @@ public class CustomDeltaDefinitionStorageImpl implements CustomDeltaDefinitionSt
     // not allowed in read-only mode (FlushMode.MANUAL): Turn your Session into
     // FlushMode.COMMIT/AUTO or remove 'readOnly' marker from transaction definition.
     
-    UserCustomDeltaDefinition.executeUpdate("delete UserCustomDeltaDefinition u where u.id=?",
-                                            [definition.id])
+    UserCustomDeltaDefinition.withTransaction {
+      UserCustomDeltaDefinition.executeUpdate("delete UserCustomDeltaDefinition u where u.id=:id",
+                                              [id: definition.id])
+    }
   }
 
   @Override

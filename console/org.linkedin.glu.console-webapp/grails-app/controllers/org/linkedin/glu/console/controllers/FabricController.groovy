@@ -33,7 +33,7 @@ class FabricController extends ControllerBase
   FabricService fabricService
   SystemService systemService
 
-  def index() { redirect(action:select, params:params) }
+  def index() { redirect(action: 'select', params:params) }
   def select()
   {
     def fabrics = fabricService.fabrics
@@ -43,7 +43,7 @@ class FabricController extends ControllerBase
       def user = User.findByUsername(request.user?.username)
       if(user?.hasRole(RoleName.ADMIN))
       {
-        redirect(action: create)
+        redirect(action: 'create')
         return
       }
     }
@@ -147,7 +147,7 @@ class FabricController extends ControllerBase
       Thread.sleep(1000)
     }
 
-    redirect(action: listAgentFabrics)
+    redirect(action: 'listAgentFabrics')
   }
 
   def clearAgentFabric()
@@ -161,7 +161,7 @@ class FabricController extends ControllerBase
     else
       flash.info = "Fabric [${request.fabric.name}] for agent [${params.id}] was already cleared."
 
-    redirect(action: listAgentFabrics)
+    redirect(action: 'listAgentFabrics')
   }
 
   // YP Note: what is below is coming from the scaffolding (copy/pasted)
@@ -182,7 +182,7 @@ class FabricController extends ControllerBase
     if(!fabricInstance)
     {
       flash.warning = "Fabric not found with id ${params.id}"
-      redirect(action: list)
+      redirect(action: 'list')
     }
     else
     { return [fabricInstance: fabricInstance] }
@@ -193,15 +193,15 @@ class FabricController extends ControllerBase
     doDeleteFabric(params.id,
                    { fabricInstance ->
                      flash.success = "Fabric ${params.id} deleted"
-                     redirect(action: list)
+                     redirect(action: 'list')
                    },
                    {
                      flash.warning = "Fabric ${params.id} could not be deleted"
-                     redirect(action: show, id: params.id)
+                     redirect(action: 'show', id: params.id)
                    },
                    {
                      flash.warning = "Fabric not found with id ${params.id}"
-                     redirect(action: list)
+                     redirect(action: 'list')
                    })
   }
 
@@ -214,7 +214,7 @@ class FabricController extends ControllerBase
           try
           {
             // delete the fabric itself
-            Fabric.executeUpdate("delete Fabric f where f.id=?", [fabricInstance.id])
+            Fabric.executeUpdate("delete Fabric f where f.id=:id", [id: fabricInstance.id])
 
             // delete the current system associated to the fabric
             systemService.deleteCurrentSystem(fabricInstance.name)
@@ -246,7 +246,7 @@ class FabricController extends ControllerBase
     if(!fabricInstance)
     {
       flash.warning = "Fabric not found with id ${params.id}"
-      redirect(action: list)
+      redirect(action: 'list')
     }
     else
     {
@@ -259,14 +259,14 @@ class FabricController extends ControllerBase
     doUpdateFabric(params.id,
                    { fabricInstance ->
                      flash.success = "Fabric ${params.id} updated"
-                     redirect(action: show, id: fabricInstance.id)
+                     redirect(action: 'show', id: fabricInstance.id)
                    },
                    { fabricInstance ->
                      render(view: 'edit', model: [fabricInstance: fabricInstance])
                    },
                    {
                      flash.warning = "Fabric not found with id ${params.id}"
-                     redirect(action: list)
+                     redirect(action: 'list')
                    }
     )
   }
@@ -320,7 +320,7 @@ class FabricController extends ControllerBase
     doAddFabric(
       { fabricInstance ->
         flash.success = "Fabric ${fabricInstance.id} created"
-        redirect(action: show, id: fabricInstance.id)
+        redirect(action: 'show', id: fabricInstance.id)
       },
       {
         fabricInstance ->
