@@ -35,8 +35,34 @@ def jettyDistribution = "jetty-home-${spec.versions.jetty}"
 def consoleWebappProject = evaluationDependsOn(':console:org.linkedin.glu.console-webapp')
 def sampleWebappProject = evaluationDependsOn(':samples:org.linkedin.glu.samples.sample-webapp')
 
+/**
+ * The html documentation (sphinx) is bundled in the console when the tools to build it are
+ * available. -Pno.documentation=true always skips it, -Pno.documentation=false always builds it
+ * (and fails if make/sphinx-build are missing).
+ */
+def isOnPath = { String executable ->
+  (System.getenv('PATH') ?: '').split(File.pathSeparator).any { dir ->
+    dir && new File(dir, executable).canExecute()
+  }
+}
+
+def noDocumentation = project.properties['no.documentation']
+boolean withDocumentation
+if(noDocumentation == 'true')
+  withDocumentation = false
+else if(noDocumentation == 'false')
+  withDocumentation = true
+else
+{
+  def missingTools = ['make', 'sphinx-build'].findAll { !isOnPath(it) }
+  withDocumentation = missingTools.isEmpty()
+  if(!withDocumentation)
+    logger.warn("glu: ${missingTools.join(' and ')} not found on the PATH => the html documentation " +
+                "is not bundled in the console (install sphinx or use -Pno.documentation=false to require it)")
+}
+
 def gluDocumentationProject
-if(project.properties['no.documentation'] != 'true')
+if(withDocumentation)
 {
   gluDocumentationProject = evaluationDependsOn(':docs:manual')
 }
