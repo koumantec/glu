@@ -55,7 +55,9 @@ class AuthInterceptor
 
   AuthInterceptor()
   {
-    matchAll()
+    // static resources (src/main/webapp, served under /static) do not go through a controller:
+    // no authentication needed (the login page uses them) and no hibernate session
+    matchAll().excludes(uri: '/static/**')
   }
 
   boolean before()
