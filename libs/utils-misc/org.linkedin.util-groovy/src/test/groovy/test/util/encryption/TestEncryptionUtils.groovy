@@ -65,6 +65,83 @@ class TestEncryptionUtils extends GroovyTestCase
     keyFile.delete()
   }
 
+  /**
+   * New keystores are PKCS12 with 256 bits keys
+   */
+  public void testNewKeyStoreIsPKCS12()
+  {
+    File keyFile = fileSystem.toResource("new.keystore").file
+    EncryptionUtils.createSecretKey(keyFile, "key1", "ksp", "ksp")
+    def ks = java.security.KeyStore.getInstance(keyFile, "ksp".toCharArray())
+    assertEquals("PKCS12", ks.type)
+    assertEquals(32, EncryptionUtils.getSecretKeys(keyFile, "ksp", "ksp")['key1'].size())
+  }
+
+  /**
+   * Keystores created by glu <= 5.x (JCEKS) must still be readable (and updatable)
+   */
+  public void testLegacyJCEKSKeyStore()
+  {
+    File keyFile = fileSystem.toResource("legacy.keystore").file
+    def ks = java.security.KeyStore.getInstance("JCEKS")
+    ks.load(null, "storepwd".toCharArray())
+    def legacyKey = new javax.crypto.spec.SecretKeySpec('encryptionkey123'.getBytes(), 'AES')
+    ks.setEntry('legacy', new java.security.KeyStore.SecretKeyEntry(legacyKey),
+                new java.security.KeyStore.PasswordProtection("keypwd".toCharArray()))
+    keyFile.withOutputStream { ks.store(it, "storepwd".toCharArray()) }
+
+    EncryptionUtils.createSecretKey(keyFile, "key2", "storepwd", "keypwd")
+    def keys = EncryptionUtils.getSecretKeys(keyFile, "storepwd", "keypwd")
+    assertEquals(['key2', 'legacy'] as Set, keys.keySet())
+    assertEquals('encryptionkey123', new String(keys['legacy']))
+  }
+
+  /**
+   * Values encrypted by glu <= 5.x (AES/CBC/PKCS5Padding) must still be decrypted
+   */
+  public void testDecryptLegacyCBC()
+  {
+    Map<String, byte[]> secretKeys = ['key1': 'encryptionkey123'.getBytes()]
+    def b64 = new org.linkedin.util.codec.Base64Codec()
+    byte[] iv = new byte[16]
+    new java.security.SecureRandom().nextBytes(iv)
+    def cipher = javax.crypto.Cipher.getInstance("AES/CBC/PKCS5Padding")
+    cipher.init(javax.crypto.Cipher.ENCRYPT_MODE,
+                new javax.crypto.spec.SecretKeySpec(secretKeys.key1, 'AES'),
+                new javax.crypto.spec.IvParameterSpec(iv))
+    String legacy = "Encrypted-AES/CBC/PKCS5Padding(" +
+      b64.encode(cipher.doFinal('legacy secret'.getBytes())) + "," +
+      b64.encode(iv) + "," + b64.encode('key1'.getBytes()) + ")"
+
+    assertTrue(EncryptionUtils.isEncrypted(legacy))
+    assertTrue(EncryptionUtils.isLegacyEncrypted(legacy))
+    assertEquals('legacy secret', EncryptionUtils.decrypt(legacy, secretKeys))
+    assertEquals("a=legacy secret;b=new secret",
+                 EncryptionUtils.decryptBuffer("a=${legacy};b=${EncryptionUtils.encrypt('new secret', secretKeys, 'key1')}",
+                                               secretKeys))
+
+    String current = EncryptionUtils.encrypt('legacy secret', secretKeys, 'key1')
+    assertTrue(current.startsWith("Encrypted-AES/GCM/NoPadding("))
+    assertFalse(EncryptionUtils.isLegacyEncrypted(current))
+  }
+
+  /**
+   * AES/GCM is authenticated: an altered value is rejected
+   */
+  public void testTamperedValueIsRejected()
+  {
+    Map<String, byte[]> secretKeys = ['key1': 'encryptionkey123encryptionkey123'.getBytes()]
+    String encrypted = EncryptionUtils.encrypt('secret', secretKeys, 'key1')
+    def b64 = new org.linkedin.util.codec.Base64Codec()
+    def parts = encrypted.substring(encrypted.indexOf('(') + 1, encrypted.length() - 1).split(',')
+    byte[] ct = b64.decode(parts[0])
+    ct[0] = (byte) (ct[0] ^ 1)
+    String tampered = "Encrypted-AES/GCM/NoPadding(${b64.encode(ct)},${parts[1]},${parts[2]})"
+    shouldFail(javax.crypto.AEADBadTagException) {
+      EncryptionUtils.decrypt(tampered, secretKeys)
+    }
+  }
+
   public void testEncryptDecrypt()
   {
     String passwordFileName = "testencryption.properties";

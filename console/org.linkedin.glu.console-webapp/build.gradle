@@ -59,6 +59,7 @@ dependencies {
   implementation project(spec.internal.utilsMiscGroovy)
   implementation project(spec.internal.utilsZookeeperImpl)
   implementation spec.external.jbcrypt
+  implementation spec.external.bouncyCastle
   implementation spec.external.ehcacheCore
   implementation groovyAll
   implementation spec.external.groovyCallsite

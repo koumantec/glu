@@ -43,8 +43,8 @@ public class GluPackager
   public static final String MODULE = GluPackager.class.getName();
   public static final Logger log = LoggerFactory.getLogger(MODULE);
 
-  public static final OneWayCodec SHA1 =
-    OneWayMessageDigestCodec.createSHA1Instance('', HexaCodec.INSTANCE)
+  public static final OneWayCodec SHA256 =
+    OneWayMessageDigestCodec.createSHA256Instance(HexaCodec.INSTANCE)
 
   private static final JACKSON_CANONICAL_MAPPER = JsonUtils.newJacksonMapper(true)
 
@@ -293,7 +293,7 @@ public class GluPackager
     if(packagedArtifact.tokens != null)
     {
       def json = JACKSON_CANONICAL_MAPPER.writeValueAsString(packagedArtifact.tokens)
-      return CodecUtils.encodeString(SHA1, json)
+      return CodecUtils.encodeString(SHA256, json)
     }
     else
       return null

@@ -18,7 +18,7 @@ package org.linkedin.glu.console.controllers
 
 import org.linkedin.glu.console.domain.AuditLog
 import org.linkedin.util.codec.Codec
-import org.linkedin.util.codec.Base64Codec
+import org.linkedin.glu.grails.utils.ConsoleHelper
 import org.linkedin.groovy.util.json.JsonUtils
 import org.linkedin.util.lang.LangUtils
 
@@ -31,7 +31,7 @@ import jakarta.servlet.http.HttpServletResponse
 class ControllerBase
 {
   // we use a codec because somehow the decoding of the cookies when json format is not working :(
-  public final static Codec COOKIE_CODEC = new Base64Codec('console')
+  public final static Codec COOKIE_CODEC = ConsoleHelper.COOKIE_CODEC
 
   /**
    * Should be called from an interceptor to make sure that a current fabric is selected. If not

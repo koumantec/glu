@@ -20,6 +20,14 @@ import groovy.test.GroovyTestCase
 import org.linkedin.glu.groovy.utils.shell.Shell
 import org.linkedin.glu.groovy.utils.shell.ShellImpl
 import org.pongasoft.glu.packaging.setup.KeysGenerator
+import org.linkedin.util.codec.Checksums
+import org.linkedin.util.codec.CodecUtils
+import org.linkedin.util.codec.GluCodecs
+import org.linkedin.util.codec.ObfuscatedPasswordCodec
+
+import java.security.KeyStore
+import java.security.cert.X509Certificate
+import java.security.interfaces.RSAPublicKey
 import org.pongasoft.glu.provisioner.core.metamodel.KeysMetaModel
 
 /**
@@ -37,47 +45,54 @@ public class TestKeysGenerator extends GroovyTestCase
 
       KeysMetaModel keys = generator.generateKeys()
 
-      assertEquals(new URI('agent.keystore'), keys.agentKeyStore.uri)
-      assertTrue(shell.toResource("/keys/agent.keystore").exists())
-      assertEquals('xR1LJ-60iik2MlmaurcY3--26ykW6_9AtrEG', keys.agentKeyStore.storePassword)
-      assertEquals('W_Wat--Y5p9t6_e7Ji0T6oSTunffoeUj98rV', keys.agentKeyStore.keyPassword)
-
-      assertEquals(new URI('agent.truststore'), keys.agentTrustStore.uri)
-      assertTrue(shell.toResource("/keys/agent.truststore").exists())
-      assertEquals('R_W-DrLAD_fntTE-A_9Z9p-59na_65Nfiet8', keys.agentTrustStore.storePassword)
-      assertNull(keys.agentTrustStore.keyPassword)
-
-      assertEquals(new URI('console.keystore'), keys.consoleKeyStore.uri)
-      assertTrue(shell.toResource("/keys/console.keystore").exists())
-      assertEquals('R5MdZn7bZk70orkl9_EcbR6vZy9YMrE23i7-', keys.consoleKeyStore.storePassword)
-      assertEquals('W_1Y69ElZo9y3_ktW8eCDrEai9HY6ljaZ_kd', keys.consoleKeyStore.keyPassword)
-
-      assertEquals(new URI('console.truststore'), keys.consoleTrustStore.uri)
-      assertTrue(shell.toResource("/keys/console.truststore").exists())
-      assertEquals('3lwjxeUbZgWgb5MBiobaJR-vW0k7WR-j95Np', keys.consoleTrustStore.storePassword)
-      assertNull(keys.consoleTrustStore.keyPassword)
-
       def expectedPasswords = [
-        agentKeyStore: 'bF4PErQ1pkYJxJ8ypvkAQ4W2-km',
-        agentKey: '2aVH_Oql860q6M1aMrMu_xY6yDF',
-        agentTrustStore: 'fSS1xqdnTWyWZEBef7FLzPKxeDZ',
-        consoleKeyStore: 'eHIkFtx5h0gaiFVgALtXhXhhcwY',
-        consoleKey: 'cAj9rr8_QyFxJmFMAJC5igVq8KF',
-        consoleTrustStore: '7xUHiEaAGpi196Qowas4kX_oHrJ'
+        agentKeyStore: '7bf1plAMU33BNrX69Wn4NEKT6ezTNyg7PBfv8JlkHZ7',
+        agentKey: '7bf1plAMU33BNrX69Wn4NEKT6ezTNyg7PBfv8JlkHZ7', // PKCS12: same as the store
+        agentTrustStore: '65ywI4VHj9SOU2WWDtg2kdc5DG405Hitp6QpvSoG_Uk',
+        consoleKeyStore: 'biFlpoWBcQu3xGF3EDR0THwkN4mV2_0uBF1LHn6dOBn',
+        consoleKey: 'biFlpoWBcQu3xGF3EDR0THwkN4mV2_0uBF1LHn6dOBn', // PKCS12: same as the store
+        consoleTrustStore: 'dZu6nPYrMdLSmRntjFfQyf2ywoUGUpqs0JJPU4VaGGM'
       ]
 
       assertEquals(expectedPasswords, generator.passwords)
 
-      def expectedEncryptedPasswords = [
-        agentKeyStore: 'xR1LJ-60iik2MlmaurcY3--26ykW6_9AtrEG',
-        agentKey: 'W_Wat--Y5p9t6_e7Ji0T6oSTunffoeUj98rV',
-        agentTrustStore: 'R_W-DrLAD_fntTE-A_9Z9p-59na_65Nfiet8',
-        consoleKeyStore: 'R5MdZn7bZk70orkl9_EcbR6vZy9YMrE23i7-',
-        consoleKey: 'W_1Y69ElZo9y3_ktW8eCDrEai9HY6ljaZ_kd',
-        consoleTrustStore: '3lwjxeUbZgWgb5MBiobaJR-vW0k7WR-j95Np'
-      ]
+      // encrypted passwords: AES-256-GCM with a random iv => check that they decode properly
+      def codec = GluCodecs.passwordCodec()
+      assertEquals(expectedPasswords.keySet(), generator.encryptedPasswords.keySet())
+      generator.encryptedPasswords.each { k, v ->
+        assertTrue(v.startsWith(ObfuscatedPasswordCodec.PREFIX))
+        assertEquals(expectedPasswords[k], CodecUtils.decodeString(codec, v))
+      }
 
-      assertEquals(expectedEncryptedPasswords, generator.encryptedPasswords)
+      assertEquals(new URI('agent.keystore'), keys.agentKeyStore.uri)
+      assertTrue(shell.toResource("/keys/agent.keystore").exists())
+      assertEquals(generator.encryptedPasswords.agentKeyStore, keys.agentKeyStore.storePassword)
+      assertEquals(generator.encryptedPasswords.agentKey, keys.agentKeyStore.keyPassword)
+      assertEquals(Checksums.compute(shell.toResource("/keys/agent.keystore").file.bytes), keys.agentKeyStore.checksum)
+
+      assertEquals(new URI('agent.truststore'), keys.agentTrustStore.uri)
+      assertTrue(shell.toResource("/keys/agent.truststore").exists())
+      assertEquals(generator.encryptedPasswords.agentTrustStore, keys.agentTrustStore.storePassword)
+      assertNull(keys.agentTrustStore.keyPassword)
+
+      assertEquals(new URI('console.keystore'), keys.consoleKeyStore.uri)
+      assertTrue(shell.toResource("/keys/console.keystore").exists())
+      assertEquals(generator.encryptedPasswords.consoleKeyStore, keys.consoleKeyStore.storePassword)
+      assertEquals(generator.encryptedPasswords.consoleKey, keys.consoleKeyStore.keyPassword)
+
+      assertEquals(new URI('console.truststore'), keys.consoleTrustStore.uri)
+      assertTrue(shell.toResource("/keys/console.truststore").exists())
+      assertEquals(generator.encryptedPasswords.consoleTrustStore, keys.consoleTrustStore.storePassword)
+      assertNull(keys.consoleTrustStore.keyPassword)
+
+      // PKCS12, RSA 3072, SHA384withRSA
+      def ks = KeyStore.getInstance(shell.toResource("/keys/console.keystore").file,
+                                    expectedPasswords.consoleKeyStore.toCharArray())
+      assertEquals('PKCS12', ks.type)
+      X509Certificate cert = ks.getCertificate('console') as X509Certificate
+      assertEquals('SHA384withRSA', cert.sigAlgName)
+      assertEquals(3072, (cert.publicKey as RSAPublicKey).modulus.bitLength())
+      assertNotNull(ks.getKey('console', expectedPasswords.consoleKey.toCharArray()))
 
       def consolePem = shell.toResource('/keys/console.pem')
       assertTrue(consolePem.exists())
@@ -103,7 +118,7 @@ public class TestKeysGenerator extends GroovyTestCase
 
       // since keystores and truststores change every time, we need to create a file for
       // which we control the content so that the checksum is predictable
-      assertEquals('kH_rwI1Cii2_Wk8HBcDju9vKbq3',
+      assertEquals('sha256:bef57ec7f53a6d40beb640a780a639c83bc29ac8a9816f1fc6c5c6dcd93c4721',
                    generator.computeChecksum(shell.saveContent('/foo.txt', 'abcdef')))
     }
 

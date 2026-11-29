@@ -82,7 +82,7 @@ public class TestSystemModelRenderer extends GroovyTestCase
                   [agent: 'a1', mountPoint: '/m1', script: 's1'],
                   [agent: 'a1', mountPoint: '/m3', script: 's2', initParameters: [ip1: "iv1", ip0: "iv0"]])
 
-    assertEquals('e66425e1e4f005c106c05cc2a018a2f3d8cd3aaa',
+    assertEquals('eac24dc16d7a180e03c73c736adab87bf796859dcb42ed52f74c8cf8cdc50ab6',
                  new JsonSystemModelRenderer().computeSystemId(model))
   }
 

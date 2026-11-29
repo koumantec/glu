@@ -1249,13 +1249,22 @@ class ShellImpl implements Shell
   }
 
   /**
-   * Computes the sha1 of a file/resource. Returns it as an hex string (40 chars)
+   * Computes the sha-256 of a file/resource. Returns it as an hex string (64 chars)
    *
-   * @return as an hex string (40 chars)
+   * @return as an hex string (64 chars)
    */
-  String sha1(file)
+  String sha256(file)
   {
-    def md = MessageDigest.getInstance('SHA1')
+    digest(file, 'SHA-256')
+  }
+
+  /**
+   * Computes the digest of a file/resource using the provided algorithm. Returns it as an hex
+   * string.
+   */
+  String digest(file, String algorithm)
+  {
+    def md = MessageDigest.getInstance(algorithm)
 
     withInputStream(file) { InputStream stream ->
       stream.eachByte(FILE_BUFFER_SIZE.sizeInBytes as int) { byte[] buf, int bytesRead ->
@@ -1263,7 +1272,19 @@ class ShellImpl implements Shell
       }
     }
 
-    new BigInteger(1, md.digest()).toString(16).padLeft(40, '0')
+    md.digest().encodeHex().toString()
+  }
+
+  /**
+   * Computes the sha1 of a file/resource. Returns it as an hex string (40 chars)
+   *
+   * @deprecated SHA-1 is broken (collisions): use {@link #sha256(Object)} instead
+   * @return as an hex string (40 chars)
+   */
+  @Deprecated
+  String sha1(file)
+  {
+    digest(file, 'SHA-1')
   }
 
   /**

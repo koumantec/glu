@@ -131,7 +131,7 @@ public class SharedClassLoaderScriptLoader implements ScriptLoader<SharedClassLo
 
   private Object computeKey(Collection<File> files)
   {
-    def md = MessageDigest.getInstance('SHA1')
+    def md = MessageDigest.getInstance('SHA-256')
 
     files?.each { file -> addToDigest(file, md) }
 

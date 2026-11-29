@@ -45,16 +45,48 @@ class UserSpec extends Specification
 
     credentials.password = "abcd"
 
+    assertTrue(credentials.oneWayHashPassword.startsWith('$argon2id$v=19$m=65536,t=3,p=4$'))
+    assertNull(credentials.salt)
+    assertFalse(credentials.needsRehash())
     assertTrue(credentials.validatePassword("abcd"))
+    assertFalse(credentials.validatePassword("abce"))
+    assertFalse(credentials.validatePassword(""))
+
+    // same password => different hash (random salt)
+    def other = new DbUserCredentials(username: 'bar', password: "abcd")
+    assertTrue(other.oneWayHashPassword != credentials.oneWayHashPassword)
+
+    // long passwords are not truncated (bcrypt truncates to 72 bytes)
+    def longPassword = 'x' * 100
+    credentials.password = longPassword
+    assertTrue(credentials.validatePassword(longPassword))
+    assertFalse(credentials.validatePassword(longPassword[0..-2] + 'y'))
   }
 
   private void do_testPasswordBackwardCompatibility()
   {
+    // glu < 4: SHA-1
     def credentials = new DbUserCredentials(username: 'foo')
 
     credentials.salt = null
-    credentials.oneWayHashPassword = DbUserCredentials.computeOneWayHash("abcd")
+    credentials.oneWayHashPassword = DbUserCredentials.computeLegacyOneWayHash("abcd")
 
+    assertTrue(credentials.validatePassword("abcd"))
+    assertFalse(credentials.validatePassword("abce"))
+    assertTrue(credentials.needsRehash())
+
+    // glu 4.x / 5.x: bcrypt
+    def salt = org.mindrot.jbcrypt.BCrypt.gensalt(4)
+    credentials.salt = salt
+    credentials.oneWayHashPassword = org.mindrot.jbcrypt.BCrypt.hashpw(salt + "abcd", org.mindrot.jbcrypt.BCrypt.gensalt(4))
+    assertTrue(credentials.validatePassword("abcd"))
+    assertFalse(credentials.validatePassword("abce"))
+    assertTrue(credentials.needsRehash())
+
+    // rehash
+    credentials.password = "abcd"
+    assertFalse(credentials.needsRehash())
+    assertNull(credentials.salt)
     assertTrue(credentials.validatePassword("abcd"))
   }
 

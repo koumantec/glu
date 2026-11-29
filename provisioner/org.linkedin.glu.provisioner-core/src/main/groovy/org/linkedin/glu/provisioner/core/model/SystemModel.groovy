@@ -34,8 +34,8 @@ import org.linkedin.glu.utils.tags.TaggeableTreeSetImpl
  * @author ypujante@linkedin.com  */
 class SystemModel implements MetadataProvider
 {
-  public static final OneWayCodec SHA1 =
-    OneWayMessageDigestCodec.createSHA1Instance('', HexaCodec.INSTANCE)
+  public static final OneWayCodec SHA256 =
+    OneWayMessageDigestCodec.createSHA256Instance(HexaCodec.INSTANCE)
 
   private final Map<String, SystemEntry> _entries = new TreeMap()
   private final Map<String, Collection<String>> _children = new HashMap<String,Collection<String>>()
@@ -62,7 +62,7 @@ class SystemModel implements MetadataProvider
   }
 
   /**
-   * @return the sha1 of the content (does not include the id) */
+   * @return the sha-256 of the content (does not include the id) */
   @Deprecated // use SystemModelRenderer.computeSystemId instead!
    String computeContentSha1()
   {
@@ -72,7 +72,7 @@ class SystemModel implements MetadataProvider
     def ext = toExternalRepresentation()
     ext.remove('id') // we remove id from the computation
     def json = JsonUtils.toJSON(ext).toString(2)
-    CodecUtils.encodeString(SHA1, json)
+    CodecUtils.encodeString(SHA256, json)
   }
 
   void addEntry(SystemEntry entry)
