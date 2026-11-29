@@ -16,6 +16,7 @@
 
 package org.linkedin.glu.orchestration.engine.commands
 
+import grails.gorm.annotation.Entity
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.linkedin.util.clock.Timespan
@@ -23,15 +24,9 @@ import org.linkedin.glu.groovy.utils.GluGroovyLangUtils
 
 /**
  * @author yan@pongasoft.com */
-// was @grails.persistence.Entity (GORM mapping now belongs to the console, see MIGRATION.md)
+@Entity
 public class DbCommandExecution
 {
-  /**
-   * id and version used to be injected by the (grails) <code>@Entity</code> AST transformation
-   */
-  Long id
-  Long version
-
   public static final String MODULE = DbCommandExecution.class.getName();
   public static final Logger log = LoggerFactory.getLogger(MODULE);
 

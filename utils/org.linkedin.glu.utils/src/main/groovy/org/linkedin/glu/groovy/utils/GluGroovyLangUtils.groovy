@@ -39,6 +39,11 @@ public class GluGroovyLangUtils extends GroovyLangUtils
     if(value instanceof Boolean)
       return value.booleanValue()
 
+    // a missing grails (3+) configuration value is a "null safe navigator" (and not a
+    // ConfigObject anymore) whose toString() is null
+    if(value.toString() == null)
+      return defaultValue
+
     value = value.toString().toLowerCase()
 
     switch(value)

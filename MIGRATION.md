@@ -3,8 +3,8 @@
 Ce document décrit la migration de glu 5.6.1 vers Java 25, Groovy 6.0.0, Jetty 12 et
 ZooKeeper 3.10.0, ainsi que tous les composants qu'il a fallu faire évoluer avec eux.
 
-La console (Grails 2.5) n'est **pas** migrée dans cette étape : elle est sortie du build et
-fera l'objet d'une seconde PR (voir [Console : plan de migration](#console--plan-de-migration)).
+La migration s'est faite en deux étapes : le socle (agent, ZooKeeper, orchestration, packaging)
+puis la console (Grails 2.5 vers Grails 8, voir [Console : Grails 8](#console--grails-8)).
 
 ## Construire et tester
 
@@ -12,7 +12,8 @@ Prérequis : un JDK 25 (`JAVA_HOME` doit pointer dessus). Gradle est fourni par 
 
 ```bash
 ./gradlew test       # compile et lance tous les tests
-./gradlew package    # construit les packages (agent, ZooKeeper, packaging-all, ...)
+./gradlew :console:org.linkedin.glu.console-webapp:integrationTest  # tests d'intégration de la console
+./gradlew package    # construit les packages (agent, console, ZooKeeper, packaging-all, ...)
 ./gradlew release    # publie dans out/release (dépôt maven local)
 ```
 
@@ -37,6 +38,11 @@ Les sorties sont dans `out/build`.
 | commons-cli / commons-io | 1.2 / 2.2 | 1.11.0 / 2.22.0 | |
 | Jackson | 1.x (via utils-misc) | 2.22.4 | |
 | JUnit | 4.12 | 4.13.2 | |
+| Grails (console) | 2.5 | **8.0.0** | Spring Boot 4, Jakarta EE 11, voir [Console](#console--grails-8) |
+| Jetty (console-server) | 8.1 (`jetty-distribution`) | **12.1.15** (`jetty-home`, environnement ee11) | |
+| Hibernate / GORM (console) | 3.6 / GORM 3 | 5.6 / GORM 8 | |
+| Shiro (console) | 1.2 (plugin Grails) | **3.0.2** (jakarta, sans plugin) | |
+| HSQLDB (console) | 1.8 | 2.7.4 | |
 
 ### Choix de version expliqués
 
@@ -178,35 +184,144 @@ Les tests qui comparaient le texte exact d'un message système (erreur bash, `ja
 alerte TLS 1.3 `certificate required`) calculent maintenant le message attendu ou acceptent
 les variantes récentes.
 
-## Console : plan de migration
+## Console : Grails 8
 
-`console-webapp` et `console-server` sont exclus de `settings.gradle`. La console repose sur
-Grails 2.5 (Groovy 2, javax, Hibernate 3), incompatible avec Groovy 6 et Java 25.
+La console passe de Grails 2.5 (Groovy 2, javax, Hibernate 3, Shiro 1.2, Jetty 9) à
+**Grails 8.0.0** (Spring Boot 4, Spring 7, Jakarta EE 11, Hibernate 5.6 / GORM 8, Shiro 3) et est
+de nouveau dans le build, le packaging et `tutorial.sh`.
 
-Conséquences dans cette PR :
+### Grails 8 sur Groovy 6
 
-- `packaging-all` ne contient plus le package `console-server`. `setup.sh -D` doit donc être
-  lancé avec `--agents-only` / `--zookeeper-clusters-only`. `tutorial.sh` ne fonctionnera
-  pas tant que la console n'est pas migrée.
-- `console-cli` (client en ligne de commande, sans Grails) est toujours construit.
-- Dans `orchestration-engine`, les 3 classes `DbCommandExecution`,
-  `UserCustomDeltaDefinition` et `LightUserCustomDeltaDefinition` étaient des entités GORM
-  (`@Entity` Grails). L'annotation est retirée et les champs `id` / `version` sont déclarés
-  explicitement : les classes restent utilisables comme simples objets.
+Grails 8 est construit sur Groovy 5, glu sur Groovy 6 :
 
-Plan proposé pour la seconde PR :
+- `console-webapp/build.gradle` force tous les modules `org.apache.groovy` à la version de glu.
+- `groovy-callsite` (les anciens call sites, sortis du coeur de Groovy 6) est ajouté : les jars
+  Grails sont compilés en mode non indy et en ont besoin.
+- Spock (2.4-groovy-5.0, fourni par la BOM Grails) n'accepte pas Groovy 6 par défaut : les tests
+  tournent avec `-Dspock.iKnowWhatImDoing.disableGroovyVersionCheck=true` (compilation et
+  exécution).
+- Groovy 6 ne convertit plus un `long` primitif vers un paramètre `Serializable` :
+  `DbDeployment.get(id as long)` devient `DbDeployment.get(id as Long)`.
 
-1. **Grails 7** (Jakarta EE 10, Spring Boot 3, Java 17+). C'est la seule voie réaliste
-   pour garder le code de la console. Point bloquant : Grails 7 est basé sur
-   **Groovy 4**. Il faudra soit attendre une version de Grails compatible Groovy 5/6,
-   soit construire la console à part en Groovy 4, en communiquant avec le socle
-   uniquement via l'API REST de l'agent et les jars `*-api` compilés pour Java 17+.
-2. Réécrire la couche GORM (Hibernate 5/6) et remettre `@Entity` sur les 3 classes
-   ci-dessus, ou les déplacer dans la console.
-3. Remplacer Shiro 1.2 par Shiro 2.x (Jakarta) ou Spring Security.
-4. Mettre à jour Bootstrap 2.3 et les ressources Grails (asset-pipeline).
-5. Réintégrer `console-server` dans `packaging-all` (package `jetty-home` 12 comme pour le
-   script glu) et réactiver `tutorial.sh`.
+### Structure de l'application
+
+- Plugin Gradle `org.apache.grails.gradle.grails-web` / `grails-gsp`, plus de wrapper ni de
+  `BuildConfig.groovy` : les dépendances sont dans `build.gradle`.
+- `Application.groovy` (nouveau) : point d'entrée Spring Boot. Il ajoute les packages de
+  l'orchestration (`delta`, `commands`) pour que les 3 entités GORM qui y sont définies
+  (`@grails.gorm.annotation.Entity` remis sur `DbCommandExecution`, `UserCustomDeltaDefinition`
+  et `LightUserCustomDeltaDefinition`) soient trouvées.
+- `BootStrap`, `UrlMappings` et les taglibs sont déplacés dans le package
+  `org.linkedin.glu.console` : Grails 8 ne détecte plus les artefacts du package par défaut.
+- `web-app/` devient `src/main/webapp/`, `test/unit` devient `src/test/groovy` et
+  `test/integration` devient `src/integration-test/groovy`.
+- La webapp est livrée en war classique (`build/distributions`) déployé dans Jetty. Le war
+  "Spring Boot" exécutable (`bootWar`, classifier `boot`) et `./gradlew bootRun` (Tomcat embarqué,
+  `http://localhost:8080/console`) servent au développement.
+
+### Configuration
+
+- `Config.groovy` devient `application.groovy` et `DataSource.groovy` passe dans
+  `application.yml`.
+- Le fichier externe `glu-console-webapp.groovy` est chargé par `spring.config.import`
+  (`application.yml`, une seule chaîne séparée par des virgules) aux mêmes emplacements
+  qu'avant : `conf/` du répertoire courant, `~/.org.linkedin.glu/`, puis les propriétés système
+  `org.linkedin.glu.console.config.location` (production) et
+  `org.linkedin.glu.console.dev.config.location` (développement et tests d'intégration, fichier
+  généré par la tâche `devConfig`).
+- Les valeurs de configuration Grails sont des `NavigableMap` : `ConsoleConfig` les convertit
+  en collections simples. Une valeur absente n'est plus un `ConfigObject` mais un "navigateur"
+  dont `toString()` vaut `null` (`GluGroovyLangUtils.getOptionalBoolean` en tient compte).
+- Le DSL `log4j = { ... }` n'existe plus : la console utilise log4j (reload4j) configuré par
+  `conf/log4j.xml` (`src/main/resources/log4j.xml` pour `bootRun`). Le système de logs de
+  Spring Boot est désactivé en production (`-Dorg.springframework.boot.logging.LoggingSystem=none`).
+  Le modèle `glu-console-webapp.groovy.gtmpl` ne génère plus de bloc `log4j` et le token
+  `configTokens.log4j` n'est plus utilisé.
+
+### GORM 8 / Hibernate 5.6
+
+- Accès par champ : le champ doit porter le nom de la propriété (`_content` devient `content`
+  dans `DbSystemModel` et `UserCustomDeltaDefinition`). Comme Hibernate lit directement le champ,
+  le contenu de `UserCustomDeltaDefinition` est recalculé tout de suite quand la définition
+  change (il était calculé à la demande par le getter).
+- Toute écriture (`save(flush: true)`, `executeUpdate`, `flush()`) doit être dans une
+  transaction : les stockages (`SystemStorageImpl`, `CustomDeltaDefinitionStorageImpl`,
+  `ModelController`, `UserController`, `FabricController`, ...) utilisent `withTransaction`.
+- `hibernate.flush.mode` passe de `manual` à `COMMIT` : avec `MANUAL`, GORM 8 ne flushait jamais
+  les mises à jour (ex : changement du modèle courant perdu), et avec `AUTO` l'intercepteur
+  "open session in view" flushe à la fin de chaque requête, hors transaction
+  (`TransactionRequiredException`). Conséquence : dans une transaction, une requête ne voit une
+  mise à jour en attente qu'après un `save(flush: true)`.
+- Les paramètres HQL positionnels (`?`) ne sont plus acceptés : paramètres nommés.
+- La contrainte `unique: 'username'` de GORM 8 ignore un `username` nul (entrées partagées) : elle
+  est remplacée par un validateur (`isNameUniqueForUser`).
+- Le cache de second niveau Hibernate est désactivé (le plugin ehcache Hibernate 3 n'existe
+  plus). Ehcache reste utilisé pour le cache des sessions utilisateur.
+
+### Sécurité : Shiro 3
+
+Le plugin Grails Shiro n'existe plus. Shiro 3.0.2 (jakarta) est utilisé directement
+(`resources.groovy`) :
+
+- `ShiroLdapRealm` étend `AuthorizingRealm` (authentification base de données puis LDAP,
+  rôles `USER` / `RELEASE` / `ADMIN` inchangés).
+- `DefaultWebSecurityManager` + `GluShiroFilter` (`AbstractShiroFilter`) enregistré par un
+  `FilterRegistrationBean` sur `/*`. Le security manager est aussi enregistré comme singleton
+  (`SecurityUtils.setSecurityManager`), comme le faisait le plugin, pour l'audit dans les
+  threads de déploiement.
+- Les filtres Grails 2 (`*Filters.groovy`) deviennent des intercepteurs :
+  `AuthInterceptor` (authentification REST en basic auth et UI, contrôle des rôles),
+  `UserPreferencesInterceptor` et `CurrentFabricInterceptor` (remplace les
+  `beforeInterceptor` des contrôleurs).
+
+### Contrôleurs, vues et tags
+
+- Les actions closures deviennent des méthodes, les `action: list` deviennent `action: 'list'`.
+- `javax.servlet` devient `jakarta.servlet`. `HttpServletResponse.setStatus(int, String)`
+  n'existe plus en Servlet 6 : seul le code est positionné.
+- Tags supprimés par Grails et réimplémentés dans la console : `g:remoteFunction`,
+  `g:remoteLink`, `g:submitToRemote` (`RemoteTagLib`, jQuery), `g:actionSubmit`
+  (`CompatTagLib`, via l'attribut html 5 `formaction`, le paramètre `_action_xxx` n'étant plus
+  traité) et `g:renderException`.
+- `<g:javascript library="jquery">` / `<r:layoutResources/>` (plugin resources) sont remplacés
+  par des balises `<script>` (jQuery 1.11.1 dans `src/main/webapp/js`).
+
+### console-server : Jetty 12.1 (ee11)
+
+- Le package contient `jetty-home-12.1.15` (intact, `JETTY_HOME`) et un `jetty-base` propre à
+  la console (`JETTY_BASE`) : `start.d/console.ini` active les modules `server`, `http`, `jmx`,
+  `ee11-annotations` et `ee11-deploy` (Spring 7 exige Servlet 6.1, donc l'environnement ee11).
+- Les contextes `@jetty.distribution@/contexts/*.xml` deviennent `jetty-base/webapps/console.xml`
+  et `glu.xml` (`org.eclipse.jetty.ee11.webapp.WebAppContext`). `glu.xml` sert le répertoire
+  `glu/` (scripts, wars, tgzs) en statique. Le modèle `pre-cleanup.ctmpl` est supprimé.
+- Le `web.xml` généré par `setup.sh` ne contient plus que la durée de session : l'application
+  démarre par le `ServletContainerInitializer` de Spring (il ne doit pas être
+  `metadata-complete`).
+- Le war ne contient ni l'API servlet ni Tomcat (fournis par Jetty / réservés à `bootRun`).
+- Les logs de la console sont dans `jetty-base/logs` (`console.log`, `start-stop.log`).
+- `ConsoleServerPackager` cherche `jetty-home-*` au lieu de `jetty-distribution-*`.
+
+### Agent : vérification SNI de Jetty 12
+
+Jetty 12 ajoute automatiquement un `SecureRequestCustomizer` aux connecteurs HTTPS, qui répond
+`400: Invalid SNI` quand l'hôte appelé ne correspond pas au certificat du serveur. La console
+appelle les agents par leur IP (`glu.agent.hostnameFactory`) et les certificats glu ne sont pas
+liés à un hôte (authentification mutuelle) : `GluHttpsServerHelper` (agent-rest-common, enregistré
+dans `META-INF/services/org.restlet.engine.ServerHelper`) désactive cette vérification, comme
+avec Jetty 9. Sans cela, l'agent refusait toutes les requêtes de la console (`Bad Request (400)`).
+
+### Tests de la console
+
+Les tests JUnit Grails 2 (`GrailsUnitTestCase`, `ControllerUnitTestCase`, `IntegrationTestMixin`)
+sont portés en Spock (`ControllerUnitTest`, `@Integration` / `@Rollback`), en gardant le corps des
+tests : 11 tests unitaires (`test`) et 17 tests d'intégration (`integrationTest`).
+
+### Vérification de bout en bout
+
+`tutorial.sh start` (à partir de `./gradlew package`) démarre ZooKeeper, l'agent et la console
+(Jetty 12.1.15). Vérifié : connexion `admin` / `admin`, pages principales (dashboard, agents,
+plans, modèle, audit, commandes, admin), chargement du modèle `hello-world` par l'API REST, plan
+`deploy` exécuté avec succès sur l'agent (delta vide ensuite), commandes shell sur l'agent.
 
 ## Points d'attention
 
@@ -216,3 +331,11 @@ Plan proposé pour la seconde PR :
   `--enable-native-access=ALL-UNNAMED`, mais n'est plus maintenue. Il faudra la remplacer
   à terme (par exemple par OSHI).
 - La documentation Sphinx (`docs/manual`) n'a pas été mise à jour.
+- Console : Spock et les jars Grails tournent sur Groovy 6 alors qu'ils sont prévus pour
+  Groovy 5 (`groovy-callsite`, contrôle de version Spock désactivé). À revoir quand une version
+  de Grails basée sur Groovy 6 sortira.
+- Console : une base HSQLDB 1.8 existante (`database/prod`) est convertie automatiquement par
+  HSQLDB 2.7 au premier démarrage. Faire une sauvegarde avant la mise à jour.
+- Console : le client Restlet de la console utilise le Jetty 12.1 imposé par la BOM Spring Boot
+  (l'agent et agent-cli utilisent le 12.0.39 de Restlet). Testé de bout en bout, mais à
+  surveiller.

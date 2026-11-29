@@ -37,7 +37,8 @@ public class DeploymentStorageImpl implements DeploymentStorage
   @Override
   ArchivedDeployment getArchivedDeployment(String id)
   {
-    createArchivedDeployment(DbDeployment.get(id as long))
+    // groovy 6: a primitive long does not match get(Serializable) => Long
+    createArchivedDeployment(DbDeployment.get(id as Long))
   }
 
   @Override
@@ -132,7 +133,7 @@ public class DeploymentStorageImpl implements DeploymentStorage
     ArchivedDeployment archivedDeployment = null
 
     DbDeployment.withTransaction { txStatus ->
-      DbDeployment deployment = DbDeployment.get(id as long)
+      DbDeployment deployment = DbDeployment.get(id as Long)
       if(!deployment)
       {
         log.warn("could not find deployment ${id}")

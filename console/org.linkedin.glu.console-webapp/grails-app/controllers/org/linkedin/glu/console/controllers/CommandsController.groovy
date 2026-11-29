@@ -19,7 +19,7 @@ package org.linkedin.glu.console.controllers
 import org.linkedin.glu.orchestration.engine.commands.CommandsService
 
 import org.linkedin.glu.orchestration.engine.commands.NoSuchCommandExecutionException
-import javax.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpServletResponse
 
 import org.linkedin.glu.utils.core.Sizeable
 
@@ -32,14 +32,16 @@ public class CommandsController extends ControllerBase
   /**
    * Commands view page
    */
-  def list = {
+  def list()
+  {
     // nothing special to do... simply renders the gsp
   }
 
   /**
    * Render the stream(s) for the given command
    */
-  def streams = {
+  def streams()
+  {
     params["${params.streamType}Stream"] = true
     rest_show_command_execution_streams()
   }
@@ -47,7 +49,8 @@ public class CommandsController extends ControllerBase
   /**
    * Render history according to criteria
    */
-  def renderHistory = {
+  def renderHistory()
+  {
     def res = commandsService.findCommandExecutions(request.fabric,
                                                     params.agentId,
                                                     params)
@@ -62,7 +65,8 @@ public class CommandsController extends ControllerBase
   /**
    * Renders a single command
    */
-  def renderCommand = {
+  def renderCommand()
+  {
     def command = commandsService.findCommandExecution(request.fabric, params.id)
 
     if(command)
@@ -76,7 +80,8 @@ public class CommandsController extends ControllerBase
    *
    * curl -v -u "glua:password" "http://localhost:8080/console/rest/v1/glu-dev-1/command/2d044e0b-a1f5-4cbd-9210-cf42c77f6e94/streams?stdoutStream=true"
    */
-  def rest_show_command_execution_streams = {
+  def rest_show_command_execution_streams()
+  {
     try
     {
       commandsService.withCommandExecutionAndWithOrWithoutStreams(request.fabric,

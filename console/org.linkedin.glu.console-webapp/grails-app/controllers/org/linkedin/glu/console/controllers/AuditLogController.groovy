@@ -19,11 +19,12 @@ package org.linkedin.glu.console.controllers
 
 import org.linkedin.glu.console.domain.AuditLog
 
-import javax.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpServletResponse
 
 class AuditLogController extends ControllerBase
 {
-  def list = {
+  def list()
+  {
     params.max = Math.min(params.max ? params.max.toInteger() : 100, 100)
     params.sort = 'dateCreated'
     params.order = 'desc'
@@ -32,7 +33,8 @@ class AuditLogController extends ControllerBase
 
   /**
    * Count audit logs (HEAD /audit/logs) */
-  def rest_count_audit_logs = {
+  def rest_count_audit_logs()
+  {
     response.addHeader("X-glu-totalCount", AuditLog.count().toString())
     response.setStatus(HttpServletResponse.SC_OK)
     render ''
@@ -40,7 +42,8 @@ class AuditLogController extends ControllerBase
 
   /**
    * List audit logs (GET /audit/logs) */
-  def rest_list_audit_logs = {
+  def rest_list_audit_logs()
+  {
     params.max = params.max ? params.max.toInteger() : 100
     params.sort = params.sort ?: 'id'
     params.order = params.order ?: 'desc'

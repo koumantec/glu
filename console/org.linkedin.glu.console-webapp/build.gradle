@@ -15,183 +15,172 @@
  * the License.
  */
 
-import org.linkedin.gradle.tasks.SingleArtifactTask
-import org.apache.tools.ant.filters.ReplaceTokens
+/**
+ * The console is a grails 8 application (spring boot 4 / jakarta EE 11).
+ *
+ * Grails 8 is built on groovy 5 while glu uses groovy 6: all groovy modules are forced to the glu
+ * version and groovy-callsite (legacy call sites, removed from groovy 6 core and used by the grails
+ * jars which are compiled in non indy mode) is added. See MIGRATION.md.
+ */
+buildscript {
+  repositories {
+    mavenCentral()
+    gradlePluginPortal()
+  }
+  dependencies {
+    classpath platform("org.apache.grails:grails-bom:${rootProject.spec.versions.grails}")
+    classpath "org.apache.grails:grails-gradle-plugins"
+  }
+}
 
-apply plugin: 'groovy'
+// required by the grails gradle plugins
+ext.grailsVersion = spec.versions.grails
+
+apply plugin: 'war'
+apply plugin: 'org.apache.grails.gradle.grails-web'
+apply plugin: 'org.apache.grails.gradle.grails-gsp'
+
+configurations.configureEach {
+  resolutionStrategy.eachDependency { DependencyResolveDetails d ->
+    // see note at the top of the file
+    if(d.requested.group == 'org.apache.groovy' && d.requested.name != 'groovy-bom')
+      d.useVersion(spec.versions.groovy)
+  }
+}
 
 dependencies {
-  compile project(':agent:org.linkedin.glu.agent-api')
-  compile project(':agent:org.linkedin.glu.agent-rest-client')
-  compile project(':agent:org.linkedin.glu.agent-tracker')
-  compile project(':orchestration:org.linkedin.glu.orchestration-engine')
-  compile spec.external.utilsMiscGroovy
-  compile spec.external.utilsZookeeperImpl
-  compile spec.external.jbcrypt
+  implementation platform(spec.external.grailsBom)
 
-  compile spec.external.groovy
+  // glu
+  implementation project(':agent:org.linkedin.glu.agent-api')
+  implementation project(':agent:org.linkedin.glu.agent-rest-client')
+  implementation project(':agent:org.linkedin.glu.agent-tracker')
+  implementation project(':orchestration:org.linkedin.glu.orchestration-engine')
+  implementation project(spec.internal.utilsMiscGroovy)
+  implementation project(spec.internal.utilsZookeeperImpl)
+  implementation spec.external.jbcrypt
+  implementation spec.external.ehcacheCore
+  implementation groovyAll
+  implementation spec.external.groovyCallsite
 
-  runtime spec.external.hsqldb
-  runtime spec.external.log4j
+  // security (the grails shiro plugin does not exist anymore: plain shiro is used)
+  implementation spec.external.shiroCore
+  implementation spec.external.shiroWeb
+
+  // grails
+  implementation "org.springframework.boot:spring-boot-autoconfigure"
+  implementation "org.springframework.boot:spring-boot-starter"
+  implementation "org.springframework.boot:spring-boot-starter-validation"
+  implementation "org.springframework.boot:spring-boot-starter-tomcat"
+  implementation "org.apache.grails:grails-core"
+  implementation "org.apache.grails:grails-web-boot"
+  implementation "org.apache.grails:grails-logging"
+  implementation "org.apache.grails:grails-rest-transforms"
+  implementation "org.apache.grails:grails-databinding"
+  implementation "org.apache.grails:grails-services"
+  implementation "org.apache.grails:grails-url-mappings"
+  implementation "org.apache.grails:grails-interceptors"
+  implementation "org.apache.grails:grails-layout"
+  implementation "org.apache.grails:grails-gsp"
+  implementation "org.apache.grails:grails-data-hibernate5"
+
+  runtimeOnly spec.external.hsqldb
+  runtimeOnly "com.zaxxer:HikariCP"
+  runtimeOnly spec.external.slf4jLog4j
+
+  testImplementation "org.apache.grails:grails-testing-support-web"
+  testImplementation "org.apache.grails:grails-testing-support-datamapping"
+  testImplementation "org.spockframework:spock-core"
+  testImplementation spec.external.junit
+
+  integrationTestImplementation "org.apache.grails.testing:grails-testing-support-core"
+  integrationTestImplementation "org.apache.grails.testing:grails-test-core"
 }
 
-def grailsExe = file("grailsw").canonicalPath
-
-def facets = """
-<component name="FacetManager">
-  <facet type="Spring" name="Spring">
-    <configuration>
-      <fileset id="Grails" name="Grails" removed="false">
-        <file>file://\$MODULE_DIR\$/web-app/WEB-INF/applicationContext.xml</file>
-      </fileset>
-    </configuration>
-  </facet>
-  <facet type="web" name="GrailsWeb">
-    <configuration>
-      <webroots>
-        <root url="file://\$MODULE_DIR\$/web-app" relative="/" />
-      </webroots>
-      <sourceRoots />
-    </configuration>
-  </facet>
-</component>
-"""
-
-idea.module.iml {
-  whenMerged { module ->
-    ['grails-app/utils', 'grails-app/controllers', 'grails-app/domain', 'grails-app/services', 'grails-app/realms', 'grails-app/taglib', 'grails-app/conf'].each {
-      module.sourceFolders << new org.gradle.plugins.ide.idea.model.Path("file://\$MODULE_DIR\$/${it}")
-    }
-    ['test/unit', 'test/integration'].each {
-      module.testSourceFolders << new org.gradle.plugins.ide.idea.model.Path("file://\$MODULE_DIR\$/${it}")
-    }
-  }
-
-  withXml { root ->
-    // add facets
-    root.asNode().append(new XmlParser().parseText(facets))
-    
-    // add grails library
-    root.asNode().component.find { it.@name == 'NewModuleRootManager'}.appendNode('orderEntry', [type: 'library', name: "grails-${spec.versions.grails}", level: 'application'])
-  }
+tasks.withType(Test).configureEach {
+  useJUnitPlatform()
+  // spock (2.4-groovy-5.0, from the grails bom) refuses to run on groovy 6 otherwise
+  systemProperty 'spock.iKnowWhatImDoing.disableGroovyVersionCheck', 'true'
+  jvmArgs '--enable-native-access=ALL-UNNAMED'
 }
 
-project.clean << {
-  fileTree(dir: 'lib').each { it.delete() }
+// same for the spock compiler (ast transform)
+tasks.withType(GroovyCompile).matching { it.name.toLowerCase().contains('test') }.configureEach {
+  groovyOptions.fork = true
+  groovyOptions.forkOptions.jvmArgs += ['-Dspock.iKnowWhatImDoing.disableGroovyVersionCheck=true']
 }
 
-task lib(dependsOn: jar) << {
-  fileTree(dir: 'lib').each { it.delete() }
-  copy {
-    from configurations.runtime
-    into 'lib'
-    // issue is that we end up with duplicate files (with slightly different names!) because grails
-    // add them!
-    exclude("spring-*.jar")
-    exclude("slf4j-log4j12-*.jar")
-  }
+tasks.withType(JavaExec).configureEach {
+  jvmArgs '--enable-native-access=ALL-UNNAMED'
+}
 
-  //fileTree('lib').include('spring-*.jar').each { it.delete() }
+def devConfigFile = layout.buildDirectory.file('conf/glu-console-webapp-dev.groovy')
 
+/**
+ * Generates the configuration used in development mode (bootRun): keys, commands directory and a
+ * sample system (hello world)
+ */
+def devConfig = tasks.register('devConfig') { t ->
   def keysDir = new File(rootDir, 'dev-keys')
-  def secretKeyStoreDir = new File(buildDir, 'conf')
-  copy {
-    from new File(keysDir, 'console.secretkeystore')
-    into secretKeyStoreDir
-  }
-
-  new File("${projectDir}/lib/build.properties.groovy").text = """
+  def buildDir = layout.buildDirectory.get().asFile
+  def helloWorldScript =
+    new File("${rootDir}/scripts/org.linkedin.glu.script-hello-world/src/main/groovy/HelloWorldScript.groovy")
+  t.inputs.file('dev/hello-world-system.json')
+  t.outputs.file(devConfigFile)
+  t.outputs.dir(new File(buildDir, 'systems'))
+  t.doLast {
+    def secretKeyStoreDir = new File(buildDir, 'conf')
+    project.copy {
+      from new File(keysDir, 'console.secretkeystore')
+      into secretKeyStoreDir
+    }
+    devConfigFile.get().asFile.text = """
 console.keystorePath="${new File(keysDir, 'console.keystore').canonicalPath}"
 console.secretkeystorePath="${new File(secretKeyStoreDir, 'console.secretkeystore').canonicalPath}"
 console.truststorePath="${new File(keysDir, 'agent.truststore').canonicalPath}"
 console.commandsService.commandExecutionIOStorage.filesystem.rootDir="${buildDir}/commands"
 """
-
-  // generate a hello world system for dev
-  def helloWorldScript = 
-    new File("${rootDir}/scripts/org.linkedin.glu.script-hello-world/src/main/groovy/HelloWorldScript.groovy")
-  copy {
-    from("dev/hello-world-system.json") {
-      filter(tokens: ['script.url': helloWorldScript.canonicalFile.toURI().toString()], ReplaceTokens)
-     }
-    into "${buildDir}/systems"
-  }
-
-  logger.lifecycle "Created dev system under: ${new File(buildDir, 'systems/hello-world-system.json')}"
-}
-
-def computeGrailsArgLine(String javaProperties, String taskName, String taskArgs)
-{
-  "${javaProperties ?: ''} -Dgrails.project.work.dir=${buildDir} ${taskName} ${taskArgs ?: ''}"
-}
-
-['run-app', 'test-app'].each { taskName ->
-  task "${taskName}"(dependsOn: lib) << {
-
-    ant.exec(dir: '.', executable: grailsExe, failonerror: true) {
-      arg(line: computeGrailsArgLine(null, taskName, null))
+    project.copy {
+      from("dev/hello-world-system.json") {
+        filter(tokens: ['script.url': helloWorldScript.canonicalFile.toURI().toString()],
+               org.apache.tools.ant.filters.ReplaceTokens)
+      }
+      into new File(buildDir, 'systems')
     }
+    logger.lifecycle "Created dev system under: ${new File(buildDir, 'systems/hello-world-system.json')}"
   }
 }
 
-task "test-integration"(dependsOn: lib) << {
-  ant.exec(dir: '.', executable: grailsExe, failonerror: true) {
-    arg(line: computeGrailsArgLine(null, 'test-app', 'integration:integration'))
+// the integration tests use the same generated configuration (keys, commands directory)
+tasks.named('integrationTest').configure { t ->
+  t.dependsOn devConfig
+  t.systemProperty 'org.linkedin.glu.console.dev.config.location', devConfigFile.get().asFile.path
+}
+
+tasks.named('bootRun').configure { t ->
+  t.dependsOn devConfig
+  t.systemProperty 'org.linkedin.glu.console.dev.config.location', devConfigFile.get().asFile.path
+  t.workingDir = layout.buildDirectory.get().asFile
+}
+
+/**
+ * The war deployed in console-server (plain war, not the spring boot executable one)
+ */
+tasks.named('war').configure { War t ->
+  t.archiveClassifier.set('')
+  t.archiveFileName.set("${project.name}-${project.version}.war")
+  t.destinationDirectory.set(layout.buildDirectory.dir('distributions'))
+  // the war is deployed in jetty (console-server) which provides the servlet api: the embedded
+  // container (tomcat) is only used by bootRun / bootWar
+  // (note that 'providedRuntime' cannot be used as it would also remove spring-web)
+  t.classpath = t.classpath.filter { File f ->
+    !(f.name ==~ /(tomcat-embed-.*|spring-boot-tomcat-.*|spring-boot-starter-tomcat-.*|jakarta\.servlet-api-.*)\.jar/)
   }
 }
 
-def warFile = new File("${buildDir}/distributions/${project.name}-${project.version}.war")
-
-task war(dependsOn: lib) << {
-  ant.exec(dir: '.', executable: grailsExe, failonerror: true) {
-    arg(line: computeGrailsArgLine("-Dgrails.project.war.file=${warFile} -Dbuild.version=${project.version}",
-                                   "war",
-                                   null))
-  }
+tasks.named('bootWar').configure { t ->
+  t.archiveClassifier.set('boot')
+  t.destinationDirectory.set(layout.buildDirectory.dir('distributions'))
 }
 
-task([type: SingleArtifactTask, dependsOn: 'war'], 'package-war') {
-  artifactFile        = warFile
-  artifactReleaseInfo =
-    [
-        name:           project.name,
-        extension:      'war',
-        configurations: ['war']
-    ]
-}
-
-task test(overwrite:true, dependsOn: 'test-app') << {
-  // nothing to do... test-app will do it
-}
-
-// external plugin
-//buildscript {
-//  repositories {
-//    mavenCentral()
-//    mavenRepo urls: "http://repository.jboss.org/maven2/"
-//  }
-//
-//  dependencies {
-//    classpath "org.grails:grails-gradle-plugin:1.0",
-//              "org.grails:grails-bootstrap:${grailsVersion}"
-//  }
-//}
-//
-//apply plugin: "grails"
-//
-//repositories {
-//  mavenRepo urls: "http://repository.jboss.org/maven2/"
-//}
-//
-//dependencies {
-//  compile "org.grails:grails-crud:${grailsVersion}"
-//  compile "org.grails:grails-gorm:${grailsVersion}"
-//
-//  compile project(':kiwidoc:com.pongasoft.kiwidoc.index.api')
-//  compile project(':kiwidoc:com.pongasoft.kiwidoc.index.impl')
-//  compile project(':kiwidoc:com.pongasoft.kiwidoc.builder')
-//  compile project(':utils:util.html')
-//
-//  runtime spec.external.slf4jLog4j
-//}
-//
+tasks.named('assemble').configure { it.dependsOn('war') }

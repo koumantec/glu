@@ -18,7 +18,7 @@
 <%@ page import="org.linkedin.glu.grails.utils.ConsoleConfig" %>
 <html>
 <head>
-  <g:javascript library="jquery" plugin="jquery"/>
+  <script type="text/javascript" src="${resource(dir:'js',file:'jquery-1.11.1.min.js')}"></script>
   <title><cl:withFabric>[${fabric}] </cl:withFabric><g:layoutTitle/> - GLU Console</title>
   <link rel="stylesheet" href="${resource(dir:'css',file:'bootstrap.min.css')}"/>
   <link rel="stylesheet" href="${resource(dir:'css',file:'main-glu.css')}"/>
@@ -56,7 +56,6 @@
   </style>
   <g:layoutHead/>
   <cl:renderCustomCss/>
-  <r:layoutResources/>
   <script type="text/javascript" src="${resource(dir:'js',file:'bootstrap.min.js')}"></script>
   <script type="text/javascript" src="${resource(dir:'js',file:'console_jquery.js')}"></script>
 </head>
@@ -98,11 +97,10 @@
 <div class="container">
   <g:render template="/layouts/flash"/>
   <g:layoutBody/>
-  <r:layoutResources/>
 </div>
 <div id="footer">
   <div id="footer-image"><img src="${resource(dir: 'images', file: 'glu_100_white.png')}" alt="glu deployment automation platform"/></div>
-  <div id="footer-text">GLU Console - ${grailsApplication?.metadata?.getAt('app.version')}</div>
+  <div id="footer-text">GLU Console - ${grailsApplication?.metadata?.getApplicationVersion()}</div>
 </div>
 </body>
 </html>

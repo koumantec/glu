@@ -64,7 +64,7 @@ public class ConsoleServerPackager extends BasePackager
     _tokens = [*:configTokens]
 
     def jettyDistribution =
-      shell.ls(inputPackage).find { it.filename.startsWith('jetty-distribution-') }?.filename
+      shell.ls(inputPackage).find { it.filename.startsWith('jetty-home-') }?.filename
 
     if(!jettyDistribution)
       throw new IllegalArgumentException("${inputPackage} is not a valid console server " +

@@ -16,20 +16,15 @@
 
 package org.linkedin.glu.orchestration.engine.delta
 
+import grails.gorm.annotation.Entity
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
  * @author yan@pongasoft.com */
-// was @grails.persistence.Entity (GORM mapping now belongs to the console, see MIGRATION.md)
+@Entity
 class UserCustomDeltaDefinition
 {
-  /**
-   * id and version used to be injected by the (grails) <code>@Entity</code> AST transformation
-   */
-  Long id
-  Long version
-
   public static final String MODULE = UserCustomDeltaDefinition.class.getName ();
   public static final Logger log = LoggerFactory.getLogger(MODULE);
 
@@ -50,9 +45,12 @@ class UserCustomDeltaDefinition
         return false
       }
     })
-    // name of this entry must be unique for a given user only...
-    name(nullable: false, blank: false, unique: 'username', validator: { val, obj ->
-      return val == obj.customDeltaDefinition?.name
+    // name of this entry must be unique for a given user only... (note that GORM 8 'unique'
+    // constraint ignores a null username which is a valid "user" here, hence the custom validator)
+    name(nullable: false, blank: false, validator: { val, obj ->
+      if(val != obj.customDeltaDefinition?.name)
+        return false
+      return obj.isNameUniqueForUser() ? true : 'unique'
     })
     description(nullable: true, blank: true, validator: { val, obj ->
       return val == obj.customDeltaDefinition?.description
@@ -111,9 +109,10 @@ class UserCustomDeltaDefinition
   boolean shareable = true
 
   /**
-   * _content is a serialized version of the custom delta definition
+   * content is a serialized version of the custom delta definition (computed lazily). Note that
+   * the field must be named after the property (hibernate 5 / GORM 8 use field access)
    */
-  private String _content
+  private String content
   private CustomDeltaDefinition _customDeltaDefinition
 
   /**
@@ -127,13 +126,53 @@ class UserCustomDeltaDefinition
 
   String getContent()
   {
-    if(_content == null && customDeltaDefinitionSerializer)
+    if(content == null && customDeltaDefinitionSerializer)
     {
-      _content = customDeltaDefinitionSerializer.serialize(_customDeltaDefinition)
+      content = customDeltaDefinitionSerializer.serialize(_customDeltaDefinition)
       contentVersion = customDeltaDefinitionSerializer.contentVersion
     }
 
-    return _content
+    return content
+  }
+
+  /**
+   * GORM event: makes sure the (lazy) content is computed before being validated / persisted
+   */
+  def beforeValidate()
+  {
+    getContent()
+  }
+
+  /**
+   * @return <code>true</code> if there is no other entry with the same name for the same user
+   * (<code>null</code> being a user)
+   */
+  boolean isNameUniqueForUser()
+  {
+    UserCustomDeltaDefinition.withSession { session ->
+      // do not flush the session while validating (this object may be the one being flushed)
+      // (hibernate is not a compile time dependency of this module: org.hibernate.FlushMode.MANUAL)
+      def flushMode = session.hibernateFlushMode
+      session.hibernateFlushMode = Enum.valueOf(flushMode.getClass(), 'MANUAL')
+      try
+      {
+        def others = UserCustomDeltaDefinition.createCriteria().list {
+          eq('name', name)
+          if(username == null)
+            isNull('username')
+          else
+            eq('username', username)
+          if(id != null)
+            ne('id', id)
+          projections { id() }
+        }
+        return others.isEmpty()
+      }
+      finally
+      {
+        session.hibernateFlushMode = flushMode
+      }
+    }
   }
 
   String getPrettyPrintedContent()
@@ -143,15 +182,25 @@ class UserCustomDeltaDefinition
 
   void setContent(String content)
   {
-    _content = content
+    this.content = content
   }
 
   void updateContent(String content)
   {
     _customDeltaDefinition = customDeltaDefinitionSerializer?.deserialize(content, contentVersion)
-    _content = null
+    resetContent()
     name = _customDeltaDefinition.name
     description = _customDeltaDefinition.description
+  }
+
+  /**
+   * hibernate (field access) reads the field directly (dirty checking) so the content is recomputed
+   * right away when possible (it used to be computed lazily by the getter)
+   */
+  private void resetContent()
+  {
+    this.content = null
+    getContent()
   }
 
   CustomDeltaDefinition getCustomDeltaDefinition()
@@ -160,7 +209,7 @@ class UserCustomDeltaDefinition
     {
       try
       {
-        _customDeltaDefinition = customDeltaDefinitionSerializer?.deserialize(_content, contentVersion)
+        _customDeltaDefinition = customDeltaDefinitionSerializer?.deserialize(content, contentVersion)
       }
       catch(Exception e)
       {
@@ -176,7 +225,7 @@ class UserCustomDeltaDefinition
   void setCustomDeltaDefinition(CustomDeltaDefinition customDeltaDefinition)
   {
     _customDeltaDefinition = customDeltaDefinition
-    _content = null
+    resetContent()
     name = customDeltaDefinition.name
     description = customDeltaDefinition.description
   }
@@ -195,8 +244,8 @@ class UserCustomDeltaDefinition
   static transients = [
     'customDeltaDefinition',
     '_customDeltaDefinition',
-    '_content',
     'customDeltaDefinitionSerializer',
-    'prettyPrintedContent'
+    'prettyPrintedContent',
+    'nameUniqueForUser'
   ]
 }

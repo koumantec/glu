@@ -15,39 +15,40 @@
  * the License.
  */
 
-import org.linkedin.gradle.tasks.SingleArtifactTask
-
-apply plugin: 'org.linkedin.cmdline'
+/**
+ * The console server: a jetty 12 distribution (jetty-home, untouched) + a jetty base
+ * (jetty-base: ee11 environment) running the console webapp (grails 8), exploded under
+ * glu/repository/exploded-wars.
+ */
+apply plugin: 'glu.cmdline'
 
 configurations {
   jetty
 }
 
 dependencies {
-  jetty spec.external.jettyPackage
+  jetty spec.external.jettyHomePackage
 }
 
-def jettyDistribution = "jetty-distribution-${spec.versions.jetty}"
-def jettyArchive = configurations.jetty.resolve().toList()[0]
+def jettyDistribution = "jetty-home-${spec.versions.jetty}"
 
 def consoleWebappProject = evaluationDependsOn(':console:org.linkedin.glu.console-webapp')
 def sampleWebappProject = evaluationDependsOn(':samples:org.linkedin.glu.samples.sample-webapp')
-def gluDocumentationProject
 
+def gluDocumentationProject
 if(project.properties['no.documentation'] != 'true')
 {
   gluDocumentationProject = evaluationDependsOn(':docs:manual')
 }
 
-File consoleWebapp = consoleWebappProject.tasks.getByPath('package-war').artifactFile
-File sampleWebapp = sampleWebappProject.tasks.getByPath('war').archivePath
+def consoleWarTask = consoleWebappProject.tasks.named('war')
+def sampleWarTask = sampleWebappProject.tasks.named('war')
 
 def scriptProjects =
   rootProject.childProjects.scripts.childProjects.values().collect { evaluationDependsOn(it.path) }
 
 cmdline {
   folders = []
-
   noPackageInstallTask = true
 
   dependsOn = [
@@ -56,11 +57,10 @@ cmdline {
     *scriptProjects.collect { "${it.path}:scripts"}
   ]
 
-    // documentation
+  // documentation
   if(gluDocumentationProject)
   {
     dependsOn << ':docs:manual:doc'
-
     resources << [
       from: gluDocumentationProject.htmlDocDir,
       into: new File(assemblePackageFile, 'glu/docs/html'),
@@ -70,50 +70,48 @@ cmdline {
 
   replacementTokens = [
     'version': version,
+    'glu.version': version,
     'jetty.distribution': jettyDistribution,
-    'jetty.archive': jettyArchive.name,
-    'console.webapp': consoleWebapp.name,
-    'sample.webapp': sampleWebapp.name
+    'jetty.archive': "${jettyDistribution}.tar.gz".toString(),
+    'console.webapp': consoleWarTask.get().archiveFileName.get(),
+    'sample.webapp': sampleWarTask.get().archiveFileName.get()
   ]
 
   // licenses
   resources << [ packageIncludes ]
 
-  // jetty
+  // jetty (JETTY_HOME)
   resources << [
-    from: tarTree(jettyArchive),
+    from: { tarTree(configurations.jetty.singleFile) },
     replaceTokens: false
   ]
 
   // exploded console
   resources << [
-    from: zipTree(consoleWebapp),
+    from: { zipTree(consoleWarTask.get().archiveFile.get().asFile) },
     into: new File(assemblePackageFile, "glu/repository/exploded-wars/${consoleWebappProject.name}-${consoleWebappProject.version}"),
     replaceTokens: false
   ]
 
   // sample-webapp.war
   resources << [
-    from: sampleWebapp,
+    from: { sampleWarTask.get().archiveFile.get().asFile },
     into: new File(assemblePackageFile, 'glu/repository/wars'),
     replaceTokens: false
   ]
-
-  // scripts
-  scriptProjects.each { scriptProject ->
-    scriptProject.tasks.withType(SingleArtifactTask.class).each { t ->
-      resources << [
-        from: t.artifactFile,
-        into: new File(assemblePackageFile, "glu/repository/scripts/${scriptProject.name}-${scriptProject.version}"),
-        replaceTokens: false
-      ]
-    }
-  }
 }
 
-project.'package-assemble'.doLast {
-  File basePackage = project.convention.plugins.cmdline.assemblePackageFile
-
-  // getting rid of the unnecessary javadoc that comes with jetty!
-  delete new File(basePackage, "${jettyDistribution}/javadoc")
+// scripts (the token replaced glu scripts, see scripts/build.gradle)
+tasks.named('package-assemble').configure { t ->
+  t.doLast {
+    File basePackage = project.cmdline.assemblePackageFile
+    scriptProjects.each { scriptProject ->
+      project.copy {
+        from(scriptProject.layout.buildDirectory.dir('src/main/groovy')) { include '*.groovy' }
+        into new File(basePackage, "glu/repository/scripts/${scriptProject.name}-${scriptProject.version}")
+      }
+    }
+    project.ant.chmod(dir: new File(basePackage, "${jettyDistribution}/bin"), perm: 'ugo+rx', includes: '*.sh')
+    project.ant.chmod(dir: new File(basePackage, 'bin'), perm: 'ugo+rx', includes: '*.sh')
+  }
 }

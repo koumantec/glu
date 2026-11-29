@@ -24,10 +24,11 @@ if [ -z "$JAVA_CMD" ]; then
   fi
 fi
 
-JAVA_VER=$("$JAVA_CMD" -version 2>&1 | grep 'java version' | sed 's/java version "\(.*\)\.\(.*\)\..*"/\1\2/; 1q')
-if [ "$JAVA_VER" -lt 17 ]; then
+# major version of the jvm ('java version "1.8.0_x"' => 1, 'openjdk version "25.0.1"' => 25)
+JAVA_VER=$("$JAVA_CMD" -version 2>&1 | grep ' version "' | sed 's/.* version "\([0-9]*\).*/\1/; 1q')
+if [ -z "$JAVA_VER" ] || [ "$JAVA_VER" -lt 25 ]; then
 	echo "### ERROR START ###########"
-	echo "### Java @ $JAVA_CMD too old (required java 1.7)"
+	echo "### Java @ $JAVA_CMD too old (required java 25)"
 	$JAVA_CMD -version
 	echo "### ERROR END   ###########"
   exit 1;
@@ -73,7 +74,7 @@ fi
 
 # Min, max, total JVM size (-Xms -Xmx)
 if [ -z "$JVM_SIZE" ]; then
-  JVM_SIZE=-Xmx512m
+  JVM_SIZE=-Xmx768m
 fi
 
 # New Generation Sizes (-XX:NewSize -XX:MaxNewSize)
@@ -82,8 +83,9 @@ if [ -z "$JVM_SIZE_NEW" ]; then
 fi
 
 # Perm Generation Sizes (-XX:PermSize -XX:MaxPermSize)
+# the permanent generation does not exist anymore (java 8+): kept for backward compatibility
 if [ -z "$JVM_SIZE_PERM" ]; then
-  JVM_SIZE_PERM=-XX:MaxPermSize=384m
+  JVM_SIZE_PERM=
 fi
 
 # Type of Garbage Collector to use
@@ -101,7 +103,7 @@ if [ -z "$JVM_GC_LOG" ]; then
   case "$JAVA_CMD_TYPE" in
     'ibm' ) JVM_GC_LOG="-Xverbosegclog:$GC_LOG"
     	    ;;
-    'oracle' ) JVM_GC_LOG="-XX:+PrintGCDateStamps -Xloggc:$GC_LOG"
+    'oracle' ) JVM_GC_LOG="-Xlog:gc*:file=$GC_LOG:time"
     	       ;;
   esac
 
@@ -122,5 +124,10 @@ fi
 
 if [ -z "$JAVA_OPTIONS" ]; then
   JAVA_OPTIONS=
+fi
+
+# java 25: sigar / snappy (native access) and groovy runtime
+if [ -z "$JVM_JAVA25_OPTS" ]; then
+  JVM_JAVA25_OPTS="--enable-native-access=ALL-UNNAMED"
 fi
 

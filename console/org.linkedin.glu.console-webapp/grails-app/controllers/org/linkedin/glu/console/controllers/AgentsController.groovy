@@ -32,7 +32,7 @@ import org.linkedin.glu.provisioner.plan.api.IStep.Type
 import org.linkedin.glu.provisioner.core.model.SystemModel
 import org.linkedin.glu.orchestration.engine.planner.PlannerService
 import org.linkedin.glu.orchestration.engine.delta.DeltaService
-import javax.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpServletResponse
 import org.linkedin.glu.agent.tracker.AgentInfo
 import org.linkedin.glu.orchestration.engine.action.descriptor.NoOpActionDescriptor
 import org.linkedin.glu.orchestration.engine.deployment.DeploymentService
@@ -95,14 +95,12 @@ class AgentsController extends ControllerBase
   SystemService systemService
   ConsoleConfig consoleConfig
 
-  def beforeInterceptor = {
-    // we make sure that the fabric is always set before executing any action
-    return ensureCurrentFabric()
-  }
+  // the fabric is always set before executing any action: see CurrentFabricInterceptor
 
   /**
    * List all the agents  */
-  def list = {
+  def list()
+  {
     def agents = agentsService.getAgentInfos(request.fabric)
 
     def missingAgents = systemService.getMissingAgents(request.fabric, request.system.unfilter())
@@ -122,7 +120,8 @@ class AgentsController extends ControllerBase
   /**
    * List all the agents (in the current fabric) with their version (in preparation to upgrade)
    */
-  def listVersions = {
+  def listVersions()
+  {
     def agents = agentsService.getAgentInfos(request.fabric)
 
     def versions = agents.values().groupBy { it.version }
@@ -133,7 +132,8 @@ class AgentsController extends ControllerBase
   /**
    * Upgrade
    */
-  def upgrade = {
+  def upgrade()
+  {
     if(!params.version || !params.coordinates)
     {
       flash.error = "Missing version or coordinates"
@@ -168,7 +168,8 @@ class AgentsController extends ControllerBase
   /**
    * cleanup
    */
-  def cleanup = {
+  def cleanup()
+  {
     params.name = "Agent upgrade cleanup"
     params.system = request.system
     params.type = Type.PARALLEL
@@ -190,7 +191,8 @@ class AgentsController extends ControllerBase
   /**
    * View a single agent in an fabric
    */
-  def view = {
+  def view()
+  {
     def agent = agentsService.getAgentInfo(request.fabric, params.id)
 
     def model = [:]
@@ -225,7 +227,8 @@ class AgentsController extends ControllerBase
   /**
    * Renders the plans subtab
    */
-  def plans = {
+  def plans()
+  {
     def agent = agentsService.getAgentInfo(request.fabric, params.id)
 
     def title = "agent [${params.id}]".toString()
@@ -244,7 +247,8 @@ class AgentsController extends ControllerBase
     ]
   }
 
-  def clear = {
+  def clear()
+  {
     ensureCurrentFabric()
 
     try
@@ -267,7 +271,8 @@ class AgentsController extends ControllerBase
   /**
    * List all processes running on the agent 
    */
-  def ps = {
+  def ps()
+  {
     handleNoAgent {
       def agentProcesses = agentsService.ps(fabric: request.fabric, id: params.id)
 
@@ -333,7 +338,8 @@ class AgentsController extends ControllerBase
   /**
    * Send a signal to a process
    */
-  def kill = {
+  def kill()
+  {
     handleNoAgent {
       agentsService.kill(fabric: request.fabric, id: params.id, pid: params.pid, signal: params.signal)
       redirect(action: 'ps', id: params.id)
@@ -343,7 +349,8 @@ class AgentsController extends ControllerBase
   /**
    * Runs a sync command on the agent
    */
-  def sync = {
+  def sync()
+  {
     handleNoAgent {
       agentsService.sync(fabric: request.fabric, id: params.id)
       redirect(action: 'view', id: params.id)
@@ -353,7 +360,8 @@ class AgentsController extends ControllerBase
   /**
    * clear an error in a script
    */
-  def clearError = {
+  def clearError()
+  {
     handleNoAgent {
       agentsService.clearError(*:params, fabric: request.fabric)
       redirect(action: 'view', id: params.id)
@@ -363,7 +371,8 @@ class AgentsController extends ControllerBase
   /**
    * uninstall the script
    */
-  def uninstallScript = {
+  def uninstallScript()
+  {
     handleNoAgent {
       agentsService.uninstallScript(*:params, fabric: request.fabric)
       redirect(action: 'view', id: params.id)
@@ -373,7 +382,8 @@ class AgentsController extends ControllerBase
   /**
    * force uninstall the script
    */
-  def forceUninstallScript = {
+  def forceUninstallScript()
+  {
     handleNoAgent {
       agentsService.forceUninstallScript(*:params, fabric: request.fabric)
       redirect(action: 'view', id: params.id)
@@ -383,7 +393,8 @@ class AgentsController extends ControllerBase
   /**
    * Renders the full stack trace
    */
-  def fullStackTrace = {
+  def fullStackTrace()
+  {
     try
     {
       def state = agentsService.getFullState(*:params, fabric: request.fabric)
@@ -404,7 +415,8 @@ class AgentsController extends ControllerBase
 
   /**
    * Create the plan */
-  def create_plan = {
+  def create_plan()
+  {
     try
     {
       def system = request.system
@@ -448,7 +460,8 @@ class AgentsController extends ControllerBase
   /**
    * interrupt the action
    */
-  def interruptAction = {
+  def interruptAction()
+  {
     params.action = params.transitionAction
     try
     {
@@ -465,7 +478,8 @@ class AgentsController extends ControllerBase
   /**
    * Displays the log
    */
-  def tailLog = {
+  def tailLog()
+  {
     handleNoAgent {
       agentsService.tailLog(*:params, fabric: request.fabric) {
         response.contentType = "text/plain"
@@ -477,7 +491,8 @@ class AgentsController extends ControllerBase
   /**
    * getFileContent
    */
-  def fileContent = {
+  def fileContent()
+  {
     if(params.file)
     {
       render(view: 'file', model: [location: params.file])
@@ -556,14 +571,16 @@ class AgentsController extends ControllerBase
   /**
    * Commands view page
    */
-  def commands = {
+  def commands()
+  {
     // nothing special to do... simply renders the gsp
   }
 
   /**
    * Executing a command
    */
-  def executeCommand = {
+  def executeCommand()
+  {
     handleNoAgent {
       def args = [:]
       boolean redirectStderr = Config.getOptionalBoolean(params, 'redirectStderr', false)
@@ -588,7 +605,8 @@ class AgentsController extends ControllerBase
   /**
    * interrupt the command
    */
-  def interruptCommand = {
+  def interruptCommand()
+  {
     try
     {
       boolean interrupted = commandsService.interruptCommand(request.fabric,
@@ -609,7 +627,8 @@ class AgentsController extends ControllerBase
   /**
    * Retuns the count of agents (HEAD /agents)
    */
-  def rest_count_agents = {
+  def rest_count_agents()
+  {
     Collection<AgentInfo> agents = agentsService.getAgentInfos(request.fabric)?.values()
 
     if(agents)
@@ -628,7 +647,8 @@ class AgentsController extends ControllerBase
   /**
    * Retuns the list of agents (GET /agents)
    */
-  def rest_list_agents = {
+  def rest_list_agents()
+  {
     Collection<AgentInfo> agents = agentsService.getAgentInfos(request.fabric)?.values()
 
     if(agents)
@@ -657,7 +677,8 @@ class AgentsController extends ControllerBase
   /**
    * Retuns the agent view (GET /agent/<agentName>)
    */
-  def rest_view_agent = {
+  def rest_view_agent()
+  {
     AgentInfo agent = agentsService.getAgentInfo(request.fabric, params.id)
 
     if(agent)
@@ -677,15 +698,16 @@ class AgentsController extends ControllerBase
   /**
    * Clears the agent (DELETE /agent/<agentName>)
    */
-  def rest_delete_agent = {
+  def rest_delete_agent()
+  {
     try
     {
       boolean cleared = agentsService.clearAgentInfo(request.fabric, params.id)
       fabricService.clearAgentFabric(params.id, request.fabric.name)
       if(cleared)
-        response.setStatus(javax.servlet.http.HttpServletResponse.SC_OK)
+        response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_OK)
       else
-        response.setStatus(javax.servlet.http.HttpServletResponse.SC_NOT_FOUND)
+        response.setStatus(jakarta.servlet.http.HttpServletResponse.SC_NOT_FOUND)
       render ''
     }
     catch (IllegalStateException e)
@@ -698,7 +720,8 @@ class AgentsController extends ControllerBase
   /**
    * Retuns the list of agents versions (GET /agents/versions)
    */
-  def rest_list_agents_versions = {
+  def rest_list_agents_versions()
+  {
     Collection<AgentInfo> agents = agentsService.getAgentInfos(request.fabric)?.values()
 
     if(agents)
@@ -722,7 +745,8 @@ class AgentsController extends ControllerBase
   /**
    * Creates a plan for upgrading the agent (POST /agents/versions)
    */
-  def rest_upgrade_agents_versions = {
+  def rest_upgrade_agents_versions()
+  {
     if(!params.version || !params.coordinates)
     {
       response.sendError(HttpServletResponse.SC_BAD_REQUEST)
@@ -775,7 +799,8 @@ class AgentsController extends ControllerBase
   /**
    * curl -v -u "glua:password" "http://localhost:8080/console/rest/v1/glu-dev-1/agent/agent-2/commands?command=/tmp/shellScriptTestShellExec.sh%20-1%20-2%20-c%20-e" -H "Content-Type: application/octet-stream" --data-binary 'abcdef'
    */
-  def rest_execute_shell_command = {
+  def rest_execute_shell_command()
+  {
     def args = GluGroovyCollectionUtils.subMap(params, ['command', 'redirectStderr', 'type'])
 
     if(request.contentLength != 0)
@@ -809,7 +834,8 @@ class AgentsController extends ControllerBase
     }
   }
 
-  def rest_agent_get_file_content = {
+  def rest_agent_get_file_content()
+  {
     println params
     render ''
   }

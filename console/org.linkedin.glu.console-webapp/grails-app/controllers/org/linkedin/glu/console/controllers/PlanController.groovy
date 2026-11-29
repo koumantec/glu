@@ -28,7 +28,7 @@ import org.linkedin.glu.provisioner.plan.api.Plan
 import org.linkedin.glu.provisioner.plan.api.IStepExecution
 import org.linkedin.glu.provisioner.plan.api.IPlanExecution
 import org.linkedin.glu.orchestration.engine.agents.AgentsService
-import javax.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpServletResponse
 import org.linkedin.util.clock.Clock
 import org.linkedin.util.clock.SystemClock
 import org.linkedin.glu.orchestration.engine.deployment.CurrentDeployment
@@ -84,22 +84,21 @@ public class PlanController extends ControllerBase
   PlannerService plannerService
   AgentsService agentsService
 
-  def beforeInterceptor = {
-    // we make sure that the fabric is always set before executing any action
-    return ensureCurrentFabric()
-  }
+  // the fabric is always set before executing any action: see CurrentFabricInterceptor
 
   /**
    * Redirect post into get for plan
    */
-  def redirectView = {
+  def redirectView()
+  {
     redirect(action: 'view', id: params.planId)
   }
 
   /**
    * View the plan (expect id)
    */
-  def view = {
+  def view()
+  {
     def plan = session.plan?.find { it.id == params.id }
 
     if(plan)
@@ -115,7 +114,8 @@ public class PlanController extends ControllerBase
   /**
    * Filter the plan (remove the steps that are not selected)
    */
-  def filter = {
+  def filter()
+  {
     def plan = doFilterPlan(params)
 
     if(plan)
@@ -134,7 +134,8 @@ public class PlanController extends ControllerBase
   /**
    * Execute the plan
    */
-  def execute = {
+  def execute()
+  {
     Plan plan = doFilterPlan(params)
 
     if(plan)
@@ -175,8 +176,8 @@ public class PlanController extends ControllerBase
   /**
    * Create a plan
    */
-  def create = {
-
+  def create()
+  {
     def args = params
     if(params.json)
     {
@@ -212,7 +213,8 @@ public class PlanController extends ControllerBase
   /**
    * View deployments
    */
-  def deployments = {
+  def deployments()
+  {
     if(params.id)
     {
       CurrentDeployment deployment = deploymentService.getDeployment(params.id)
@@ -241,7 +243,8 @@ public class PlanController extends ControllerBase
   /**
    * Renders the deployment details (just the inner part)
    */
-  def renderDeploymentDetails = {
+  def renderDeploymentDetails()
+  {
     if(params.id)
     {
       render(template: 'deploymentDetails', model: [deployment: deploymentService.getDeployment(params.id)])
@@ -250,7 +253,8 @@ public class PlanController extends ControllerBase
 
   /**
    * Renders only the completed deployments */
-  def renderDeployments = {
+  def renderDeployments()
+  {
     def deployments = sortAndGroupDeployments(deploymentService.getDeployments(request.fabric.name))
     render(template: 'deployments', model: [groupBy: deployments])
   }
@@ -258,7 +262,8 @@ public class PlanController extends ControllerBase
   /**
    * View archived deployments
    */
-  def archived = {
+  def archived()
+  {
     if(params.id)
     {
       [deployment: deploymentService.getArchivedDeployment(params.id)]
@@ -272,14 +277,16 @@ public class PlanController extends ControllerBase
   /**
    * Remove the deployement
    */
-  def archiveDeployment = {
+  def archiveDeployment()
+  {
     deploymentService.archiveDeployment(params.id)
     redirect(action: 'deployments')
   }
 
   /**
    * Archives all deployments */
-  def archiveAllDeployments = {
+  def archiveAllDeployments()
+  {
     def count = deploymentService.archiveAllDeployments(request.fabric.name)
     flash.success = "Successfully archived ${count} deployment(s)."
     redirect(action: 'deployments')
@@ -288,7 +295,8 @@ public class PlanController extends ControllerBase
   /**
    * Resume the deployment
    */
-  def resumeDeployment = {
+  def resumeDeployment()
+  {
     audit('plan.resume', params.id)
     deploymentService.getDeployment(params.id)?.planExecution?.resume()
     redirect(action: 'deployments', id: params.id)
@@ -297,7 +305,8 @@ public class PlanController extends ControllerBase
   /**
    * Pause the deployment
    */
-  def pauseDeployment = {
+  def pauseDeployment()
+  {
     audit('plan.pause', params.id)
     deploymentService.getDeployment(params.id)?.planExecution?.pause()
     redirect(action: 'deployments', id: params.id)
@@ -306,7 +315,8 @@ public class PlanController extends ControllerBase
   /**
    * Aborts the deployment
    */
-  def abortDeployment = {
+  def abortDeployment()
+  {
     audit('plan.abort', params.id)
     deploymentService.getDeployment(params.id)?.planExecution?.cancel(true)
     redirect(action: 'deployments', id: params.id)
@@ -316,7 +326,8 @@ public class PlanController extends ControllerBase
   /**
    * Cancels a single step
    */
-  def cancelStep = {
+  def cancelStep()
+  {
     def stepExecutor = deploymentService.getDeployment(params.id)?.progressTracker?.steps?.getAt(params.stepId)
     if(stepExecutor)
     {
@@ -359,7 +370,8 @@ public class PlanController extends ControllerBase
   /**
    * Returns the list of all plans (that have been saved)
    */
-  def rest_list_plans = {
+  def rest_list_plans()
+  {
     Collection<Plan<ActionDescriptor>> plans = deploymentService.getPlans(request.fabric.name)
     if(plans)
     {
@@ -375,8 +387,7 @@ public class PlanController extends ControllerBase
     }
     else
     {
-      response.setStatus(HttpServletResponse.SC_NO_CONTENT,
-                         'no plan current deployments')
+      response.setStatus(HttpServletResponse.SC_NO_CONTENT) // 'no plan current deployments'
       render ''
     }
   }
@@ -384,8 +395,8 @@ public class PlanController extends ControllerBase
   /**
    * Create a plan
    */
-  def rest_create_plan = {
-
+  def rest_create_plan()
+  {
     def args = [:]
     args.system = request.system
     args.fabric = request.fabric
@@ -455,7 +466,7 @@ public class PlanController extends ControllerBase
     }
     else
     {
-      response.setStatus(HttpServletResponse.SC_NO_CONTENT, 'no plan created (no delta)')
+      response.setStatus(HttpServletResponse.SC_NO_CONTENT) // no plan created (no delta)
       render ''
     }
   }
@@ -495,7 +506,8 @@ public class PlanController extends ControllerBase
   /**
    * View a plan
    */
-  def rest_view_plan = {
+  def rest_view_plan()
+  {
     def plan = deploymentService.getPlan(params.id)
     if(plan)
     {
@@ -511,7 +523,8 @@ public class PlanController extends ControllerBase
   /**
    *  Execute a plan
    */
-  def rest_execute_plan = {
+  def rest_execute_plan()
+  {
     def plan = deploymentService.getPlan(params.id)
     if(plan)
     {
@@ -538,7 +551,8 @@ public class PlanController extends ControllerBase
   /**
    * Get plan execution progression status (percentage)
    */
-  def rest_execution_status = {
+  def rest_execution_status()
+  {
     def deployment = deploymentService.getDeployment(params.id)
 
     if(deployment && deployment.planExecution.plan.id == params.planId)
@@ -563,7 +577,8 @@ public class PlanController extends ControllerBase
   /**
    * Get a full plan execution (xml format)
    */
-  def rest_view_execution = {
+  def rest_view_execution()
+  {
     def deployment = deploymentService.getDeployment(params.id)
 
     if(deployment && deployment.planExecution.plan.id == params.planId)
@@ -580,7 +595,8 @@ public class PlanController extends ControllerBase
   /**
    * Aborts the execution
    */
-  def rest_abort_execution = {
+  def rest_abort_execution()
+  {
     def deployment = deploymentService.getDeployment(params.id)
 
     if(deployment && deployment.planExecution.plan.id == params.planId)
@@ -606,7 +622,8 @@ public class PlanController extends ControllerBase
   /**
    * List all the executions for a given plan (GET /plan/<planId>/executions)
    */
-  def rest_list_executions = {
+  def rest_list_executions()
+  {
     Collection<CurrentDeployment> list =
       deploymentService.getDeployments(request.fabric.name, params.id)
     if(list)
@@ -634,7 +651,8 @@ public class PlanController extends ControllerBase
   /**
    * List all current deployments (GET /deployments/current)
    */
-  def rest_list_current_deployments = {
+  def rest_list_current_deployments()
+  {
     Collection<CurrentDeployment> list = deploymentService.getDeployments(request.fabric.name)
     if(list)
     {
@@ -662,14 +680,16 @@ public class PlanController extends ControllerBase
   /**
    * Handle GET and HEAD /deployments/current/<deploymentId>
    */
-  def rest_view_current_deployment = {
+  def rest_view_current_deployment()
+  {
     processViewDeployment(deploymentService.getDeployment(params.id))
   }
 
   /**
    * Archive current deployment DELETE /deployments/current/<deploymentId>
    */
-  def rest_archive_current_deployment = {
+  def rest_archive_current_deployment()
+  {
     try
     {
       boolean archived = deploymentService.archiveDeployment(params.id)
@@ -687,7 +707,8 @@ public class PlanController extends ControllerBase
   /**
    * Archive all deployments DELETE /deployments/current
    */
-  def rest_archive_all_deployments = {
+  def rest_archive_all_deployments()
+  {
     def count = deploymentService.archiveAllDeployments(request.fabric.name)
     response.addHeader("X-glu-archived", count.toString())
     response.setStatus(HttpServletResponse.SC_OK)
@@ -696,7 +717,8 @@ public class PlanController extends ControllerBase
 
   /**
    * count how many archived deployments (HEAD /deployments/archived) */
-  def rest_count_archived_deployments = {
+  def rest_count_archived_deployments()
+  {
     response.addHeader("X-glu-totalCount",
                        deploymentService.getArchivedDeploymentsCount(request.fabric.name).toString())
     response.setStatus(HttpServletResponse.SC_OK)
@@ -705,7 +727,8 @@ public class PlanController extends ControllerBase
 
   /**
    * List archived deployments (GET /deployments/archived) */
-  def rest_list_archived_deployments = {
+  def rest_list_archived_deployments()
+  {
     def map = deploymentService.getArchivedDeployments(request.fabric.name, false, params)
 
     if(map.deployments)
@@ -741,7 +764,8 @@ public class PlanController extends ControllerBase
   /**
    * Handle GET and HEAD /deployments/archived/<deploymentId>
    */
-  def rest_view_archived_deployment = {
+  def rest_view_archived_deployment()
+  {
     processViewDeployment(deploymentService.getArchivedDeployment(params.id))
   }
 

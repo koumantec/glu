@@ -26,31 +26,33 @@ import org.linkedin.glu.console.domain.RoleName
 
 class UserController extends ControllerBase
 {
-  def index = { redirect(action: list, params: params) }
-
+  def index() { redirect(action: 'list', params: params) }
   // the delete and update actions only accept POST requests
   static allowedMethods = [delete: 'POST', update: 'POST']
 
-  def list = {
+  def list()
+  {
     params.max = Math.min(params.max ? params.max.toInteger() : 50, 100)
     params.sort = 'username'
 
     [userInstanceList: User.list(params), userInstanceTotal: User.count()]
   }
 
-  def show = {
+  def show()
+  {
     def userInstance = User.get(params.id)
 
     if(!userInstance)
     {
       flash.warning = "User not found with id ${params.id}"
-      redirect(action: list)
+      redirect(action: 'list')
     }
     else
     { return [userInstance: userInstance] }
   }
 
-  def delete = {
+  def delete()
+  {
     User.withTransaction {
       def userInstance = User.get(params.id)
       if(userInstance)
@@ -60,32 +62,33 @@ class UserController extends ControllerBase
           audit('user.delete', userInstance.username)
           userInstance.setRoles(null)
           userInstance.save([flush: true])
-          User.executeUpdate("delete User u where u.id=?", [userInstance.id])
-          DbUserCredentials.executeUpdate("delete DbUserCredentials duc where duc.username=?", [userInstance.username])
+          User.executeUpdate("delete User u where u.id=:id", [id: userInstance.id])
+          DbUserCredentials.executeUpdate("delete DbUserCredentials duc where duc.username=:username", [username: userInstance.username])
           flash.success = "User ${params.id} deleted"
-          redirect(action: list)
+          redirect(action: 'list')
         }
         catch (org.springframework.dao.DataIntegrityViolationException e)
         {
           flashException("User ${params.id} could not be deleted", e)
-          redirect(action: show, id: params.id)
+          redirect(action: 'show', id: params.id)
         }
       }
       else
       {
         flash.warning = "User not found with id ${params.id}"
-        redirect(action: list)
+        redirect(action: 'list')
       }
     }
   }
 
-  def edit = {
+  def edit()
+  {
     def userInstance = User.get(params.id)
 
     if(!userInstance)
     {
       flash.warning = "User not found with id ${params.id}"
-      redirect(action: list)
+      redirect(action: 'list')
     }
     else
     {
@@ -93,7 +96,8 @@ class UserController extends ControllerBase
     }
   }
 
-  def update = {
+  def update()
+  {
     User.withTransaction {
       def role = params.role
       if(role instanceof String)
@@ -117,7 +121,7 @@ class UserController extends ControllerBase
         {
           flash.success = "User ${userInstance.username} updated"
           audit('user.updated', userInstance.username, "roles: ${role}")
-          redirect(action: show, id: userInstance.id)
+          redirect(action: 'show', id: userInstance.id)
         }
         else
         {
@@ -127,18 +131,20 @@ class UserController extends ControllerBase
       else
       {
         flash.warning = "User not found with id ${params.id}"
-        redirect(action: list)
+        redirect(action: 'list')
       }
     }
   }
 
-  def create = {
+  def create()
+  {
     def userInstance = new User()
     userInstance.properties = params
     return [userInstance: userInstance]
   }
 
-  def save = {
+  def save()
+  {
     User.withTransaction {
       def userInstance = new User(username: params.username)
 
@@ -183,12 +189,14 @@ class UserController extends ControllerBase
     }
   }
 
-  def credentials = {
+  def credentials()
+  {
     def username = request.user?.username
     [credentials: DbUserCredentials.findByUsername(username)]
   }
 
-  def updatePassword = {
+  def updatePassword()
+  {
     User.withTransaction {
       def username = request.user?.username
 
@@ -248,7 +256,8 @@ class UserController extends ControllerBase
   /**
    * Reset is called by an admin to change a user password
    */
-  def resetPassword = {
+  def resetPassword()
+  {
     User.withTransaction {
       def username = request.user?.username
 

@@ -48,8 +48,8 @@ public class TestGluPackager extends BasePackagerTest
                         GLU_VERSION)
 
       // console-server
-      def jettyDistribution = "jetty-distribution-${JETTY_VERSION}"
-      shell.mkdirs("/packages/org.linkedin.glu.console-server-${GLU_VERSION}/${jettyDistribution}")
+      def jettyDistribution = "jetty-home-${JETTY_VERSION}"
+      shell.saveContent("/packages/org.linkedin.glu.console-server-${GLU_VERSION}/${jettyDistribution}/start.jar", "jetty")
 
       def packager = new GluPackager(shell: shell,
                                      configTemplatesRoots: copyConfigs(shell.toResource('/configs')),
@@ -108,8 +108,8 @@ public class TestGluPackager extends BasePackagerTest
                         GLU_VERSION)
 
       // console-server
-      def jettyDistribution = "jetty-distribution-${JETTY_VERSION}"
-      shell.mkdirs("/packages/org.linkedin.glu.console-server-${GLU_VERSION}/${jettyDistribution}")
+      def jettyDistribution = "jetty-home-${JETTY_VERSION}"
+      shell.saveContent("/packages/org.linkedin.glu.console-server-${GLU_VERSION}/${jettyDistribution}/start.jar", "jetty")
 
       def packager = new GluPackager(shell: shell,
                                      configTemplatesRoots: copyConfigs(shell.toResource('/configs')),
@@ -175,10 +175,12 @@ public class TestGluPackager extends BasePackagerTest
             "/${console}/keys": DIRECTORY,
             "/${console}/keys/agent.truststore": FILE,
             "/${console}/keys/console.keystore": FILE,
+            "/${console}/jetty-base": DIRECTORY,
+            "/${console}/jetty-base/webapps": DIRECTORY,
+            "/${console}/jetty-base/webapps/console.xml": FILE,
+            "/${console}/jetty-base/webapps/glu.xml": FILE,
             "/${console}/${jettyDistribution}": DIRECTORY,
-            "/${console}/${jettyDistribution}/contexts": DIRECTORY,
-            "/${console}/${jettyDistribution}/contexts/console-jetty-context.xml": FILE,
-            "/${console}/${jettyDistribution}/contexts/glu-jetty-context.xml": FILE,
+            "/${console}/${jettyDistribution}/start.jar": FILE,
             "/${console}/glu": DIRECTORY,
             "/${console}/glu/repository": DIRECTORY,
             "/${console}/glu/repository/exploded-wars": DIRECTORY,

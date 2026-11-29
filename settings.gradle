@@ -50,11 +50,5 @@ include ':libs:utils-misc:org.linkedin.util-core',
         ':utils:org.linkedin.glu.utils.log4j-test-config',
         ':utils:org.linkedin.glu.utils'
 
-/*
- * The grails 2.5 based console (console-webapp / console-server) is not part of the build anymore:
- * grails 2.5 is not available in any public repository anymore and no version of grails supports
- * groovy 6 / java 25. See MIGRATION.md.
- *
- * include ':console:org.linkedin.glu.console-webapp',
- *         ':console:org.linkedin.glu.console-server'
- */
+include ':console:org.linkedin.glu.console-webapp',
+        ':console:org.linkedin.glu.console-server'

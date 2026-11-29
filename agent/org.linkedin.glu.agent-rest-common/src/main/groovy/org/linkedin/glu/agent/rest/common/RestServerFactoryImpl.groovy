@@ -26,7 +26,7 @@ public class RestServerFactoryImpl implements RestServerFactory
   public static final String NON_SECURE_RESTLET_HELPER_CLASS =
     'org.restlet.ext.jetty.HttpServerHelper'
   public static final String SECURE_RESTLET_HELPER_CLASS =
-    'org.restlet.ext.jetty.HttpsServerHelper'
+    'org.linkedin.glu.agent.rest.common.GluHttpsServerHelper'
 
   @Override
   Server createRestServer(boolean secure, String address, int port)
