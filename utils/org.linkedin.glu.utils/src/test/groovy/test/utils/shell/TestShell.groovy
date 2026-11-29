@@ -15,6 +15,7 @@
  */
 package test.utils.shell
 
+import groovy.test.GroovyTestCase
 import com.sun.net.httpserver.Headers
 import com.sun.net.httpserver.HttpExchange
 import org.linkedin.glu.groovy.utils.collections.GluGroovyCollectionUtils

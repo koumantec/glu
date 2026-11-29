@@ -16,16 +16,17 @@
  */
 
 apply plugin: 'groovy'
-apply plugin: 'org.linkedin.release'
+apply plugin: 'java-library'
+apply plugin: 'glu.release'
 
 dependencies {
-  compile project(':agent:org.linkedin.glu.agent-rest-client')
-  compile project(':utils:org.linkedin.glu.utils')
-  compile spec.external.restlet
-  compile spec.external.commonsCli
+  api project(':agent:org.linkedin.glu.agent-rest-client')
+  api project(':utils:org.linkedin.glu.utils')
+  api spec.external.restlet
+  api spec.external.commonsCli
 
-  compile spec.external.groovy
+  api groovyAll
 
-  runtime spec.external.slf4jLog4j
-  runtime spec.external.log4j
+  runtimeOnly spec.external.slf4jLog4j
+  runtimeOnly spec.external.log4j
 }

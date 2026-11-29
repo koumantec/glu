@@ -15,6 +15,7 @@
  */
 package test.agent.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.impl.script.SharedClassLoaderScriptLoader
 import org.linkedin.glu.groovy.utils.io.GluGroovyIOUtils
 import org.linkedin.glu.groovy.utils.shell.ShellImpl

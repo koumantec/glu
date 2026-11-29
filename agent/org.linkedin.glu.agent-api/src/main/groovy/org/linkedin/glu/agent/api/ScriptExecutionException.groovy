@@ -23,7 +23,7 @@ package org.linkedin.glu.agent.api
  *
  * @author ypujante@linkedin.com
  */
-def class ScriptExecutionException extends ScriptException
+class ScriptExecutionException extends ScriptException
 {
   private static final long serialVersionUID = 1L;
 

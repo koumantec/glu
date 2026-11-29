@@ -16,13 +16,15 @@
  */
 
 apply plugin: 'groovy'
-apply plugin: 'org.linkedin.release'
+apply plugin: 'java-library'
+apply plugin: 'glu.release'
 
 dependencies {
-  compile spec.external.utilsMiscCore
-  compile spec.external.utilsZookeeperImpl
+  api project(spec.internal.utilsMiscCore)
+  api project(spec.internal.utilsZookeeperImpl)
 
-  compile spec.external.groovy
+  api groovyAll
 
-  testCompile spec.external.junit
+  testImplementation spec.external.junit
+  testImplementation spec.external.groovyTest
 }

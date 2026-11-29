@@ -15,45 +15,29 @@
  * the License.
  */
 
-buildscript {
-  repositories {
-    if(project.hasProperty('maven.buildscript.repository'))
-    {
-      maven {
-        url new File(project.properties["maven.buildscript.repository"]).toURI()
-      }
-    }
-
-    if(project.hasProperty('ivy.buildscript.repository'))
-    {
-      ivy {
-        url = new File(project.properties['ivy.buildscript.repository'])
-        layout 'maven'
-      }
-    }
-
-   // if you want to disallow jcenter
-   if(project.properties['no.jcenter'] != 'true')
-   {
-     maven {
-       url 'http://jcenter.bintray.com'
-     }
-   }
-
-   // if you want to disallow maven central
-   if(project.properties['no.maven.central'] != 'true')
-   {
-     mavenCentral()
-   }
- }
-
-  dependencies {
-    classpath 'org.pongasoft:org.linkedin.gradle-plugins:2.2.8'
-  }
+plugins {
+  id 'glu.userConfig'
+  id 'idea'
 }
 
-apply plugin: 'org.linkedin.userConfig'
-apply plugin: 'org.linkedin.spec'
+/**
+ * Loads the project spec (versions & dependencies)
+ */
+ext.spec = [:]
+apply from: 'project-spec.groovy'
+
+// unless -Prelease=true is provided, we are in snapshot mode
+if(project.findProperty('release')?.toString() == 'true')
+{
+  if(spec.version.endsWith('-SNAPSHOT'))
+    throw new IllegalStateException("${spec.version} is a snapshot version")
+}
+else
+{
+  if(!spec.version.endsWith('-SNAPSHOT'))
+    spec.version = "${spec.version}-SNAPSHOT".toString()
+}
+logger.lifecycle "Working in ${spec.version.endsWith('-SNAPSHOT') ? 'snapshot' : 'release'} mode: ${spec.version}"
 
 ext {
   topBuildDir = userConfig.top.build.dir ?: "${rootDir}/out/build"
@@ -74,6 +58,19 @@ ext {
     'SIGAR-1.6.4-LICENSE.txt'
   ]
   packageIncludes = fileTree(dir: rootDir, includes: packageIncludesFiles)
+
+  /**
+   * groovy has been split into modules (since groovy 2.5 / groovy-all is just a pom): this is the
+   * set of modules used by glu
+   */
+  groovyAll = [
+    spec.external.groovy,
+    spec.external.groovyAnt,
+    spec.external.groovyCli,
+    spec.external.groovyJson,
+    spec.external.groovyTemplates,
+    spec.external.groovyXml
+  ]
 }
 
 allprojects {
@@ -81,9 +78,22 @@ allprojects {
   group = spec.group
   version = spec.version
 
-  // this is to force JUnit to a consistent version (zookeeper is bringing a different one!)
-  configurations.all {
+  repositories {
+    // for libs included in this project (sigar)
+    maven {
+      name = 'local-maven-repo'
+      url = uri("${rootDir}/local-maven-repo")
+    }
+    mavenCentral()
+  }
+
+  configurations.configureEach {
+    // log4j 1.2.x is replaced by reload4j (drop-in replacement) / zookeeper 3.10 brings logback
+    exclude group: 'log4j', module: 'log4j'
+    exclude group: 'org.slf4j', module: 'slf4j-log4j12'
+    exclude group: 'ch.qos.logback'
     resolutionStrategy {
+      // this is to force JUnit to a consistent version
       force spec.external.junit
     }
   }
@@ -111,31 +121,43 @@ idea.project {
     root.component.find { it.@name == 'VcsDirectoryMappings' }.mapping.@vcs = 'Git'
     def copyrightNode = root.component.find { it.@name == 'CopyrightManager'}
     root.remove(copyrightNode)
-    root.append(new XmlParser().parseText(ideaCopyright))
+    root.append(new groovy.xml.XmlParser().parseText(ideaCopyright))
   }
 }
 
 subprojects { p ->
-  apply plugin: 'org.linkedin.repository'
-  buildscript {
-    allRepositories.buildscript.configure(repositories)
+  layout.buildDirectory = file("${topBuildDir}${project.path.replace(':','/')}")
+
+  plugins.withType(JavaPlugin).configureEach {
+    java {
+      sourceCompatibility = JavaVersion.toVersion(spec.versions.jdk)
+      targetCompatibility = JavaVersion.toVersion(spec.versions.jdk)
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+      options.release = spec.versions.jdk as int
+      options.encoding = 'UTF-8'
+    }
+
+    tasks.withType(GroovyCompile).configureEach {
+      options.encoding = 'UTF-8'
+      groovyOptions.encoding = 'UTF-8'
+    }
+
+    tasks.withType(Test).configureEach {
+      useJUnit()
+      // sigar (JNI) + groovy runtime metaprogramming on modern JDKs
+      jvmArgs '--enable-native-access=ALL-UNNAMED'
+      // tests use the default locale/timezone in several places
+      systemProperty 'user.timezone', 'UTC'
+    }
   }
-  apply plugin: 'maven'
-
-  allRepositories.build.configure()
-
-  afterEvaluate {
-    p.convention.plugins.java?.sourceCompatibility = spec.versions.jdk
-    p.convention.plugins.java?.targetCompatibility = spec.versions.jdk
-  }
-
-  buildDir = "${topBuildDir}${project.path.replace(':','/')}".toString()
 }
 
-task clean(type: Delete) {
+tasks.register('clean', Delete) {
   delete topBuildDir
 }
 
 wrapper {
-  gradleVersion = '2.3'
+  gradleVersion = '9.9.3'
 }

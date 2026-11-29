@@ -26,7 +26,7 @@ import org.linkedin.glu.agent.api.NoSuchMountPointException
 import org.linkedin.glu.agent.api.ScriptIllegalStateException
 import org.linkedin.groovy.util.json.JsonUtils
 import org.linkedin.groovy.util.rest.RestException
-import org.restlet.engine.header.Header
+import org.restlet.data.Header
 import org.restlet.resource.ResourceException
 import org.restlet.data.Form
 import org.restlet.data.Reference

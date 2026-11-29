@@ -15,7 +15,7 @@
 * the License.
 */
 
-apply plugin: 'org.linkedin.cmdline'
+apply plugin: 'glu.cmdline'
 
 cmdline {
   dependsOn = [':agent:org.linkedin.glu.agent-server-upgrade:package-assemble']
@@ -31,9 +31,11 @@ cmdline {
 def agentServerUpgradeProject = evaluationDependsOn(':agent:org.linkedin.glu.agent-server-upgrade')
 
 // customizing package-assemble task to add agent upgrade to it
-project.'package-assemble'.doFirst {
-  copy {
-    from agentServerUpgradeProject.convention.plugins.cmdline.assemblePackageFile
-    into new File(project.convention.plugins.cmdline.assemblePackageFile, version)
+tasks.named('package-assemble').configure {
+  doFirst {
+    project.copy {
+      from agentServerUpgradeProject.cmdline.assemblePackageFile
+      into new File(project.cmdline.assemblePackageFile, version.toString())
+    }
   }
 }

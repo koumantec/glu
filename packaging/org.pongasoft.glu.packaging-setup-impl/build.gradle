@@ -15,17 +15,19 @@
  */
 
 apply plugin: 'groovy'
-apply plugin: 'org.linkedin.release'
+apply plugin: 'java-library'
+apply plugin: 'glu.release'
 
 dependencies {
-  compile project(':utils:org.linkedin.glu.utils')
-  compile project(':provisioner:org.linkedin.glu.provisioner-core')
-  compile spec.external.utilsZookeeperCliImpl
-  compile spec.external.groovy
+  api project(':utils:org.linkedin.glu.utils')
+  api project(':provisioner:org.linkedin.glu.provisioner-core')
+  api project(spec.internal.utilsZookeeperCliImpl)
+  api groovyAll
 
-  runtime spec.external.commonsCli
+  runtimeOnly spec.external.commonsCli
 
-  testCompile spec.external.junit
+  testImplementation spec.external.junit
+  testImplementation spec.external.groovyTest
 
-  testRuntime project(':utils:org.linkedin.glu.utils.log4j-test-config')
+  testRuntimeOnly project(':utils:org.linkedin.glu.utils.log4j-test-config')
 }

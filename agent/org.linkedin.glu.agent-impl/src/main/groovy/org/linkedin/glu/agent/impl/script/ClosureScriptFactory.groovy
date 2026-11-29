@@ -23,7 +23,7 @@ package org.linkedin.glu.agent.impl.script
  *
  * @author ypujante@linkedin.com
  */
-def class ClosureScriptFactory
+class ClosureScriptFactory
 {
   def final String script
   def closure

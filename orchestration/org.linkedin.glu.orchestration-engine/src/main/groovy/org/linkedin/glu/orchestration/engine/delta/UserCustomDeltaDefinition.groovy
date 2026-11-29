@@ -16,13 +16,12 @@
 
 package org.linkedin.glu.orchestration.engine.delta
 
-import grails.persistence.Entity
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
  * @author yan@pongasoft.com */
-@Entity
+// was @grails.persistence.Entity (GORM mapping now belongs to the console, see MIGRATION.md)
 class UserCustomDeltaDefinition
 {
   public static final String MODULE = UserCustomDeltaDefinition.class.getName ();

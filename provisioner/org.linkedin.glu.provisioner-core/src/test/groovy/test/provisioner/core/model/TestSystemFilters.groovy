@@ -17,6 +17,7 @@
 
 package test.provisioner.core.model
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.provisioner.core.model.FlattenSystemFilter
 import org.linkedin.glu.provisioner.core.model.PropertySystemFilter
 import org.linkedin.glu.provisioner.core.model.SystemEntryKeyModelFilter

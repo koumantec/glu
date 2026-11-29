@@ -18,11 +18,10 @@
 
 package org.linkedin.glu.orchestration.engine.delta
 
-import grails.persistence.Entity
 
 /**
  * @author yan@pongasoft.com */
-@Entity
+// was @grails.persistence.Entity (GORM mapping now belongs to the console, see MIGRATION.md)
 class LightUserCustomDeltaDefinition
 {
   static constraints = {

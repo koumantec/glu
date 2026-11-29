@@ -16,6 +16,7 @@
 
 package test.orchestration.engine.planner
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.orchestration.engine.action.descriptor.ActionDescriptor
 import org.linkedin.glu.orchestration.engine.action.descriptor.ActionDescriptorAdjuster
 import org.linkedin.glu.orchestration.engine.agents.AgentsService

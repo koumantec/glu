@@ -55,7 +55,7 @@ import org.linkedin.util.clock.SystemClock
 /**
  * The main implementation of the agent
  */
-def class AgentImpl implements Agent, AgentContext, Shutdownable
+class AgentImpl implements Agent, AgentContext, Shutdownable
 {
   public static final String MODULE = AgentImpl.class.getName();
   public static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MODULE);

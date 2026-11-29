@@ -17,6 +17,7 @@
 
 package test.provisioner.core.plan.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.provisioner.plan.api.IPlanBuilder
 import org.linkedin.glu.provisioner.plan.api.Plan
 import org.linkedin.glu.provisioner.core.plan.impl.StepBuilder

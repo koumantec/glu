@@ -16,6 +16,7 @@
 
 package test.utils.concurrent
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.utils.concurrent.OneThreadPerTaskSubmitter
 import org.linkedin.util.concurrent.ThreadControl
 import org.linkedin.util.clock.Timespan

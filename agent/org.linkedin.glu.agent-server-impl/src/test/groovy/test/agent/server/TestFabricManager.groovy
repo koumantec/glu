@@ -17,6 +17,7 @@
 
 package test.agent.server
 
+import groovy.test.GroovyTestCase
 import java.util.concurrent.TimeoutException
 import org.apache.zookeeper.CreateMode
 import org.apache.zookeeper.ZooDefs.Ids

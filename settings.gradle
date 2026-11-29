@@ -15,7 +15,15 @@
  * the License.
  */
 
-include ':agent:org.linkedin.glu.agent-api',
+rootProject.name = 'glu'
+
+include ':libs:utils-misc:org.linkedin.util-core',
+        ':libs:utils-misc:org.linkedin.util-groovy',
+        ':libs:utils-zookeeper:org.linkedin.zookeeper-impl',
+        ':libs:utils-zookeeper:org.linkedin.zookeeper-cli-impl',
+        ':libs:utils-zookeeper:org.linkedin.zookeeper-cli',
+        ':libs:utils-zookeeper:org.linkedin.zookeeper-server',
+        ':agent:org.linkedin.glu.agent-api',
         ':agent:org.linkedin.glu.agent-cli-impl',
         ':agent:org.linkedin.glu.agent-cli',
         ':agent:org.linkedin.glu.agent-impl',
@@ -27,8 +35,6 @@ include ':agent:org.linkedin.glu.agent-api',
         ':agent:org.linkedin.glu.agent-server',
         ':agent:org.linkedin.glu.agent-tracker',
         ':commands:org.linkedin.glu.commands-impl',
-        ':console:org.linkedin.glu.console-webapp',
-        ':console:org.linkedin.glu.console-server',
         ':console:org.linkedin.glu.console-cli',
         ':docs:manual',
         ':orchestration:org.linkedin.glu.orchestration-engine',
@@ -41,6 +47,14 @@ include ':agent:org.linkedin.glu.agent-api',
         ':scripts:org.linkedin.glu.script-hello-world',
         ':samples:org.linkedin.glu.samples.sample-webapp',
         ':utils:org.linkedin.glu.scripts-test-fwk',
-        ':utils:org.linkedin.glu.scripts-test-fwk',
         ':utils:org.linkedin.glu.utils.log4j-test-config',
         ':utils:org.linkedin.glu.utils'
+
+/*
+ * The grails 2.5 based console (console-webapp / console-server) is not part of the build anymore:
+ * grails 2.5 is not available in any public repository anymore and no version of grails supports
+ * groovy 6 / java 25. See MIGRATION.md.
+ *
+ * include ':console:org.linkedin.glu.console-webapp',
+ *         ':console:org.linkedin.glu.console-server'
+ */

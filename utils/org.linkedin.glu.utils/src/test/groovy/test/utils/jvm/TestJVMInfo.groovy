@@ -16,6 +16,7 @@
 
 package test.utils.jvm
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.groovy.utils.collections.GluGroovyCollectionUtils
 import org.linkedin.glu.groovy.utils.jvm.JVMInfo
 

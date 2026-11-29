@@ -18,6 +18,7 @@
 
 package test.agent.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.impl.state.StateMachineFactoryImpl
 import org.linkedin.glu.agent.api.Agent
 
@@ -26,7 +27,7 @@ import org.linkedin.glu.agent.api.Agent
  *
  * @author ypujante@linkedin.com
  */
-def class TestStateMachineFactory extends GroovyTestCase
+class TestStateMachineFactory extends GroovyTestCase
 {
   void testDefaultTransition()
   {

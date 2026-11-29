@@ -16,6 +16,8 @@
 
 package test.utils.state
 
+import groovy.test.GroovyTestCase
+
 // this will force the loading of the class thus already executing the static block right away
 import org.linkedin.groovy.util.io.fs.FileSystemImpl
 import org.linkedin.groovy.util.io.fs.FileSystem

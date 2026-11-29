@@ -51,7 +51,7 @@ class RestClientFactoryImpl implements RestClientFactory
         protocol = Protocol.HTTP
         client = new Client(null,
                             [protocol] as List,
-                            'org.restlet.ext.httpclient.HttpClientHelper') // forcing httpclient
+                            'org.restlet.ext.jetty.HttpClientHelper') // forcing the jetty client connector
         client.connectTimeout = connectionTimeout.durationInMilliseconds
         break;
 

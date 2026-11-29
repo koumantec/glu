@@ -16,6 +16,7 @@
 
 package test.provisioner.core.plan.impl
 
+import groovy.test.GroovyTestCase
 import java.util.concurrent.Executors
 import org.linkedin.glu.provisioner.plan.api.LeafStep
 import org.linkedin.glu.provisioner.plan.api.ILeafStepExecutor

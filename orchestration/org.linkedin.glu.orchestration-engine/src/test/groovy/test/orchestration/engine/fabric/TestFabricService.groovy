@@ -16,6 +16,7 @@
 
 package test.orchestration.engine.fabric
 
+import groovy.test.GroovyTestCase
 import org.linkedin.groovy.util.io.fs.FileSystemImpl
 import org.linkedin.zookeeper.server.StandaloneZooKeeperServer
 import org.linkedin.glu.orchestration.engine.fabric.Fabric

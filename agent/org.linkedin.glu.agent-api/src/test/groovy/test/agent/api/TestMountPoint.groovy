@@ -17,6 +17,7 @@
 
 package test.agent.api
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.api.MountPoint
 
 /**
@@ -24,7 +25,7 @@ import org.linkedin.glu.agent.api.MountPoint
  *
  * @author ypujante@linkedin.com
  */
-def class TestMountPoint extends GroovyTestCase
+class TestMountPoint extends GroovyTestCase
 {
   void testMountPoint()
   {

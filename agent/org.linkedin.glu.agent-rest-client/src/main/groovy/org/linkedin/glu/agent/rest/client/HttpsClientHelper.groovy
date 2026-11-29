@@ -18,10 +18,7 @@
 
 package org.linkedin.glu.agent.rest.client
 
-import org.apache.http.conn.scheme.Scheme
-import org.apache.http.conn.scheme.SchemeRegistry
-import org.apache.http.conn.ssl.AllowAllHostnameVerifier
-import org.apache.http.conn.ssl.SSLSocketFactory
+import org.eclipse.jetty.client.HttpClient
 import org.linkedin.groovy.util.config.Config
 import org.linkedin.groovy.util.io.GroovyIOUtils
 import org.linkedin.util.codec.Base64Codec
@@ -30,12 +27,18 @@ import org.linkedin.util.codec.CodecUtils
 import org.restlet.Client
 import org.restlet.data.Form
 import org.restlet.data.Protocol
-import org.restlet.ext.httpclient.HttpClientHelper
-import org.restlet.ext.ssl.DefaultSslContextFactory
+import org.restlet.engine.ssl.DefaultSslContextFactory
+import org.restlet.engine.ssl.SslContextFactory
+import org.restlet.ext.jetty.HttpClientHelper
 import org.restlet.util.Series
 
+import javax.net.ssl.SSLContext
+
 /**
- * Client helper for https connections: create the proper ssl socket factories
+ * Client helper for https connections (based on the jetty 12 client connector since restlet 2.6
+ * dropped the apache httpclient one). It uses the <code>SSLContext</code> provided in the context
+ * attribute <code>sslContext</code> and does not verify host names (the agents use self signed
+ * certificates and are identified by the certificate itself, not the host name).
  *
  * @author ypujante@linkedin.com
  */
@@ -48,40 +51,32 @@ class HttpsClientHelper extends HttpClientHelper
     TWO_WAY_CODEC = new Base64Codec(p0)
   }
 
-  private final def _protocol
-  private final URI _serverURI
-  private final SSLSocketFactory _sslSocketFactory
-
   HttpsClientHelper(Client client)
   {
     super(client);
     getProtocols().remove(Protocol.HTTP)
     if(client)
     {
-      _serverURI = client.context.attributes['serverURI']
-      _sslSocketFactory = new SSLSocketFactory(client.context.attributes['sslContext'])
-      _sslSocketFactory.hostnameVerifier = new AllowAllHostnameVerifier()
+      SSLContext sslContext = client.context.attributes['sslContext']
+      if(sslContext)
+      {
+        // restlet looks for an instance in the 'sslContextFactory' attribute
+        client.context.attributes['sslContextFactory'] = new FixedSslContextFactory(sslContext)
+      }
     }
-    else
-    {
-      _serverURI = null
-      _sslSocketFactory = null
-    }
-  }
-
-  public void start()
-  {
-    super.start()
   }
 
   /**
-   * Registers only for https on the given port
+   * Disables host name verification (equivalent of the <code>AllowAllHostnameVerifier</code> used
+   * with the apache httpclient connector)
    */
-  protected void configure(SchemeRegistry schemeRegistry)
+  @Override
+  protected HttpClient createHttpClient()
   {
-    schemeRegistry.register(new Scheme("https", _sslSocketFactory, _serverURI.port));
+    HttpClient httpClient = super.createHttpClient()
+    httpClient.sslContextFactory?.endpointIdentificationAlgorithm = null
+    return httpClient
   }
-
 
   public static def initSSLContext(def config)
   {
@@ -144,5 +139,30 @@ class HttpsClientHelper extends HttpClientHelper
     }
 
     return password
+  }
+}
+
+/**
+ * Simple restlet ssl context factory which returns an already built ssl context
+ */
+class FixedSslContextFactory extends SslContextFactory
+{
+  private final SSLContext _sslContext
+
+  FixedSslContextFactory(SSLContext sslContext)
+  {
+    _sslContext = sslContext
+  }
+
+  @Override
+  SSLContext createSslContext() throws Exception
+  {
+    return _sslContext
+  }
+
+  @Override
+  void init(Series parameters)
+  {
+    // nothing to do
   }
 }

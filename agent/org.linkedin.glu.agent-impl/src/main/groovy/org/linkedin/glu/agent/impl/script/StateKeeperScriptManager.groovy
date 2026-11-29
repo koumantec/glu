@@ -29,7 +29,7 @@ import org.linkedin.groovy.util.state.StateMachine
  *
  * @author ypujante@linkedin.com
  */
-def class StateKeeperScriptManager implements ScriptManager
+class StateKeeperScriptManager implements ScriptManager
 {
   public static final String MODULE = StateKeeperScriptManager.class.getName();
   public static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MODULE);

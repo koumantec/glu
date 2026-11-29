@@ -15,7 +15,7 @@
 * the License.
 */
 
-apply plugin: 'org.linkedin.cmdline'
+apply plugin: 'glu.cmdline'
 
 dependencies {
   lib project(":packaging:org.pongasoft.glu.packaging-setup-impl")

@@ -16,6 +16,7 @@
 
 package test.utils.tags
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.utils.tags.Taggeable
 import org.linkedin.glu.utils.tags.TaggeableHashSetImpl
 import org.linkedin.glu.utils.tags.TagsSerializer

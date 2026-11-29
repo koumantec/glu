@@ -28,7 +28,7 @@ import org.linkedin.glu.groovy.utils.concurrent.FutureExecution
  *
  * @author ypujante@linkedin.com
  */
-def interface ScriptManager extends Shutdownable
+interface ScriptManager extends Shutdownable
 {
   /**
    * Install scripts.

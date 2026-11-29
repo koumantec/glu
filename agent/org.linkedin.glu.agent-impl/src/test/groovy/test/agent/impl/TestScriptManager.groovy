@@ -19,6 +19,7 @@
 
 package test.agent.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.api.DuplicateMountPointException
 import org.linkedin.glu.agent.api.MountPoint
 import org.linkedin.glu.agent.api.NoSuchMountPointException
@@ -44,7 +45,7 @@ import org.linkedin.util.io.resource.internal.RAMResourceProvider
  *
  * @author ypujante@linkedin.com
  */
-def class TestScriptManager extends GroovyTestCase
+class TestScriptManager extends GroovyTestCase
 {
   def ram
   def fileSystem

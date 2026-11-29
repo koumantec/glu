@@ -18,6 +18,7 @@
 
 package org.linkedin.glu.agent.cli
 
+import groovy.cli.commons.CliBuilder
 import org.linkedin.glu.agent.api.Agent
 import org.linkedin.glu.agent.rest.client.AgentFactory
 import org.linkedin.glu.agent.rest.client.AgentFactoryImpl

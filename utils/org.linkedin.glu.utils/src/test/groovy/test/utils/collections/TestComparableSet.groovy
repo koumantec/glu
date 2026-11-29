@@ -16,6 +16,7 @@
 
 package test.utils.collections
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.utils.collections.ComparableTreeSet
 
 /**

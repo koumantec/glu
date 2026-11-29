@@ -17,6 +17,7 @@
 
 package test.orchestration.engine.delta
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.provisioner.core.model.SystemModel
 import org.linkedin.glu.provisioner.core.model.SystemEntry
 import org.linkedin.groovy.util.collections.GroovyCollectionsUtils

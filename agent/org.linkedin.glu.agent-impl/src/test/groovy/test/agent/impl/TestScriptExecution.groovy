@@ -16,6 +16,7 @@
 
 package test.agent.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.impl.script.ScriptExecution
 import junit.framework.Assert
 import org.linkedin.util.concurrent.ThreadControl

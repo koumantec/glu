@@ -17,6 +17,7 @@
 
 package test.provisioner.core.model
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.provisioner.core.model.SystemModel
 import org.linkedin.glu.provisioner.core.model.SystemEntry
 import org.linkedin.glu.provisioner.core.model.JSONSystemModelSerializer

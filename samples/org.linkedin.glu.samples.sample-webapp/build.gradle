@@ -17,5 +17,5 @@
 apply plugin: 'war'
 
 dependencies {
-  providedCompile spec.external.servletApi
+  providedCompile spec.external.jakartaServletApi
 }

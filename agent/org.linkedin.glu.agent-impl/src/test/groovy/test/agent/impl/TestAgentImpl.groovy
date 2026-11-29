@@ -18,6 +18,7 @@
 
 package test.agent.impl
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.agent.api.MountPoint
 import org.linkedin.glu.agent.api.NoSuchMountPointException
 import org.linkedin.glu.agent.impl.AgentImpl
@@ -57,7 +58,7 @@ import org.linkedin.glu.groovy.utils.test.GluGroovyTestUtils
  *
  * @author ypujante@linkedin.com
  */
-def class TestAgentImpl extends GroovyTestCase
+class TestAgentImpl extends GroovyTestCase
 {
   // we must use a static global because the glu script will be destroyed and recreated
   // by the agent.. so there is no real way to recover one except making it static global...

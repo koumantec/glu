@@ -1,0 +1,45 @@
+/*
+ * Copyright (c) 2010-2010 LinkedIn, Inc
+ * Portions Copyright (c) 2011-2021 Yan Pujante
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not
+ * use this file except in compliance with the License. You may obtain a copy of
+ * the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+ * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+ * License for the specific language governing permissions and limitations under
+ * the License.
+ */
+
+/**
+ * Build logic for glu. This replaces the (no longer available) org.linkedin.gradle-plugins 2.2.8
+ * which were incompatible with modern gradle. Only the features actually used by glu are kept.
+ */
+plugins {
+  id 'groovy-gradle-plugin'
+}
+
+repositories {
+  mavenCentral()
+}
+
+gradlePlugin {
+  plugins {
+    userConfig {
+      id = 'glu.userConfig'
+      implementationClass = 'org.pongasoft.glu.gradle.UserConfigPlugin'
+    }
+    cmdline {
+      id = 'glu.cmdline'
+      implementationClass = 'org.pongasoft.glu.gradle.CmdlinePlugin'
+    }
+    release {
+      id = 'glu.release'
+      implementationClass = 'org.pongasoft.glu.gradle.ReleasePlugin'
+    }
+  }
+}

@@ -24,7 +24,7 @@ import org.linkedin.glu.agent.api.Shell
  *
  * @author ypujante@linkedin.com
  */
-def class ScriptConfig
+class ScriptConfig
 {
   def final AgentContext agentContext
   def final Shell shell

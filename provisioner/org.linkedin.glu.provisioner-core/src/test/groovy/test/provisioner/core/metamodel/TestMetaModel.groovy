@@ -16,6 +16,7 @@
 
 package test.provisioner.core.metamodel
 
+import groovy.test.GroovyTestCase
 import org.linkedin.util.io.ram.RAMDirectory
 import org.linkedin.util.io.resource.FileResource
 import org.linkedin.util.io.resource.Resource

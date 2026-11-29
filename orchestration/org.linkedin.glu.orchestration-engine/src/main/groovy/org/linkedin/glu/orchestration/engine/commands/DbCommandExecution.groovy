@@ -16,7 +16,6 @@
 
 package org.linkedin.glu.orchestration.engine.commands
 
-import grails.persistence.Entity
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.linkedin.util.clock.Timespan
@@ -24,7 +23,7 @@ import org.linkedin.glu.groovy.utils.GluGroovyLangUtils
 
 /**
  * @author yan@pongasoft.com */
-@Entity
+// was @grails.persistence.Entity (GORM mapping now belongs to the console, see MIGRATION.md)
 public class DbCommandExecution
 {
   public static final String MODULE = DbCommandExecution.class.getName();

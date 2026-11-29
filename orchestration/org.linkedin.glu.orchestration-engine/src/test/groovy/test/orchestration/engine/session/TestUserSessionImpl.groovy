@@ -16,6 +16,7 @@
 
 package test.orchestration.engine.session
 
+import groovy.test.GroovyTestCase
 import org.linkedin.glu.orchestration.engine.delta.CustomDeltaDefinitionSerializer
 import org.linkedin.groovy.util.json.JsonUtils
 import org.linkedin.glu.orchestration.engine.delta.CustomDeltaDefinition
