@@ -19,6 +19,11 @@ Prérequis : un JDK 25 (`JAVA_HOME` doit pointer dessus). Gradle est fourni par 
 
 Les sorties sont dans `out/build`.
 
+La documentation html (Sphinx) est optionnelle. Elle est construite et embarquée dans la console
+seulement si `make` et `sphinx-build` sont dans le `PATH` (par exemple `pip install sphinx`).
+Sinon le build l'ignore avec un avertissement. `-Pno.documentation=true` l'ignore toujours,
+`-Pno.documentation=false` l'exige.
+
 ## Versions
 
 | Composant | Avant | Après | Remarque |
