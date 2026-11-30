@@ -17,6 +17,7 @@
 
 package org.linkedin.glu.agent.rest.resources
 
+import java.security.MessageDigest
 import org.linkedin.util.lifecycle.Configurable
 import org.restlet.data.Status
 import org.restlet.representation.Representation
@@ -31,6 +32,7 @@ class AgentConfigResource extends BaseResource
 
   Configurable configurable
   def codec
+  def legacyCodec
 
   @Override
   protected void doInit() throws org.restlet.resource.ResourceException
@@ -38,6 +40,7 @@ class AgentConfigResource extends BaseResource
     super.doInit()
     configurable = context.attributes['configurable']
     codec = context.attributes['codec']
+    legacyCodec = context.attributes['legacyCodec']
   }
 
   /**
@@ -77,8 +80,27 @@ class AgentConfigResource extends BaseResource
       sb.append(v).append('\n')
     }
 
-    def computedChecksum = codec.encode(sb.toString().getBytes('UTF-8'))
+    if(expectedChecksum == null)
+      return false
 
-    return computedChecksum == expectedChecksum
+    byte[] content = sb.toString().getBytes('UTF-8')
+
+    def computedChecksum = codec.encode(content)
+
+    if(MessageDigest.isEqual(computedChecksum.getBytes('UTF-8'), expectedChecksum.toString().getBytes('UTF-8')))
+      return true
+
+    // checksum sent by a glu <= 5.x console (SHA-1 based)
+    if(legacyCodec)
+    {
+      computedChecksum = legacyCodec.encode(content)
+      if(MessageDigest.isEqual(computedChecksum.getBytes('UTF-8'), expectedChecksum.toString().getBytes('UTF-8')))
+      {
+        log.warn("Received configuration with a legacy (SHA-1) checksum: upgrade the console")
+        return true
+      }
+    }
+
+    return false
   }
 }

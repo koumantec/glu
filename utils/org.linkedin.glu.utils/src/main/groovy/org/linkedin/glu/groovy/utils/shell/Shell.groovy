@@ -552,10 +552,29 @@ interface Shell extends FileSystem
   def withWriter(file, Closure closure)
 
   /**
+   * Computes the sha-256 of a file/resource. Returns it as an hex string (64 chars)
+   *
+   * @return as an hex string (64 chars)
+   */
+  String sha256(file)
+
+  /**
+   * Computes the digest of a file/resource using the provided algorithm (any
+   * <code>java.security.MessageDigest</code> algorithm supported by the jvm: <code>SHA-256</code>,
+   * <code>SHA-512</code>, <code>SHA3-256</code>...). Returns it as an hex string.
+   *
+   * @return as an hex string (2 chars per byte of digest)
+   */
+  String digest(file, String algorithm)
+
+  /**
    * Computes the sha1 of a file/resource. Returns it as an hex string (40 chars)
    *
+   * @deprecated SHA-1 is broken (collisions): use {@link #sha256(Object)} instead. Only kept for
+   *             backward compatibility with existing glu scripts.
    * @return as an hex string (40 chars)
    */
+  @Deprecated
   String sha1(file)
 
   /**

@@ -92,12 +92,12 @@ glu.agent.commands.filesystem.dir=\${glu.agent.dataDir}/commands
 # security
 glu.agent.sslEnabled=true
 glu.agent.keystorePath=${devKeysDir.canonicalPath}/agent.keystore
-glu.agent.keystoreChecksum=JSHZAn5IQfBVp1sy0PgA36fT_fD
-glu.agent.keystorePassword=nacEn92x8-1
-glu.agent.keyPassword=nWVxpMg6Tkv
+glu.agent.keystoreChecksum=sha256:9a2589d252203e4a16885e2dd665272cb384195ada8ed9ec8d57576eaad3dcda
+glu.agent.keystorePassword={AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD
+glu.agent.keyPassword={AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD
 glu.agent.truststorePath=${devKeysDir.canonicalPath}/console.truststore
-glu.agent.truststoreChecksum=qUFMIePiJhz8i7Ow9lZmN5pyZjl
-glu.agent.truststorePassword=nacEn92x8-1
+glu.agent.truststoreChecksum=sha256:47f027759aad9b73779c4c3832c05a43712e3dcb66eb1f8742bc30f588ee327f
+glu.agent.truststorePassword={AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD
 """.toString()
   }
 

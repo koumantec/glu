@@ -28,8 +28,8 @@ import org.linkedin.util.codec.OneWayMessageDigestCodec
  * @author ypujante@linkedin.com */
 class JsonSystemModelRenderer implements SystemModelRenderer
 {
-  public static final OneWayCodec SHA1 =
-    OneWayMessageDigestCodec.createSHA1Instance('', HexaCodec.INSTANCE)
+  public static final OneWayCodec SHA256 =
+    OneWayMessageDigestCodec.createSHA256Instance(HexaCodec.INSTANCE)
 
   private static final JACKSON_CANONICAL_MAPPER = JsonUtils.newJacksonMapper(true)
 
@@ -44,7 +44,7 @@ class JsonSystemModelRenderer implements SystemModelRenderer
     def ext = model.toCanonicalRepresentation()
     ext.remove('id') // we remove id from the computation
     def json = JACKSON_CANONICAL_MAPPER.writeValueAsString(ext)
-    return CodecUtils.encodeString(SHA1, json)
+    return CodecUtils.encodeString(SHA256, json)
   }
 
   @Override

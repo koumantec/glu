@@ -7,12 +7,12 @@ console.sslEnabled=true
 
 // location of the console keystore + passwords
 console.keystorePath='/Users/ypujante/github/org.linkedin/glu/agent/org.linkedin.glu.agent-server/src/zk-config/keys/console.dev.keystore'
-console.keystorePassword='nacEn92x8-1'
-console.keyPassword='nWVxpMg6Tkv'
+console.keystorePassword='{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
+console.keyPassword='{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
 
 // location of agent trustore + passwords
 console.truststorePath='/Users/ypujante/github/org.linkedin/glu/agent/org.linkedin.glu.agent-server/src/zk-config//agent.dev.truststore'
-console.truststorePassword='nacEn92x8-1'
+console.truststorePassword='{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
 
 // how to commnect to the database (by default we use hsqldb)
 console.db.url='jdbc:hsqldb:file:/tmp/consoledb/prodDb;shutdown=true'

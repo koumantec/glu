@@ -18,22 +18,24 @@ package org.linkedin.glu.agent.server
 
 import groovy.cli.commons.CliBuilder
 import org.linkedin.groovy.util.cli.CliUtils
-import org.linkedin.util.codec.Base64Codec
-import org.linkedin.util.codec.OneWayMessageDigestCodec
+import org.linkedin.util.codec.Checksums
 import org.linkedin.util.codec.CodecUtils
+import org.linkedin.util.codec.ObfuscatedPasswordCodec
 
 /**
- * Password manager
+ * Password manager: encrypts a password (AES-256-GCM, see {@link ObfuscatedPasswordCodec}) or
+ * computes the checksum (SHA-256) of a keystore / truststore for the agent configuration.
+ *
  * @author ypujante@linkedin.com
  */
 class PasswordManager
 {
   public static void main(String[] args)
   {
-    def cli = new CliBuilder(usage: './bin/password-manager.sh [-h] [-e] [-c]')
+    def cli = new CliBuilder(usage: './bin/password-manager.sh [-h] [-e] [-c <file>]')
     cli.h(longOpt: 'help', 'display help')
     cli.e(longOpt: 'encryptPassword', 'encrypt the password', args: 0, required: false)
-    cli.c(longOpt: 'computeChecksum', 'compute checksum', args: 1, required: false)
+    cli.c(longOpt: 'computeChecksum', 'compute checksum of a file (keystore/truststore)', args: 1, required: false)
 
     def options = CliUtils.parseCliOptions(cli: cli, args: args)
 
@@ -43,46 +45,32 @@ class PasswordManager
       return
     }
 
-    def console = System.console()
-    if(!console)
-      throw new IllegalStateException("not in console mode...")
-
-    if(options.e || options.c)
+    if(options.c)
     {
-      char[] p0
-      p0 = console.readPassword("%s:", "Enter p0 (default to gluos2way)")
-      if(!p0)
-        p0 = 'gluos2way'.toCharArray()
-
-      char[] p1
-      p1 = console.readPassword("%s:", "Enter p1 (default to gluos1way1)")
-      if(!p1)
-        p1 = 'gluos1way1'.toCharArray()
-
-      def twoWayCodec = new Base64Codec(new String(p0))
-      def oneWayCodec =
-        OneWayMessageDigestCodec.createSHA1Instance(new String(p1), new Base64Codec(new String(p1)))
-
-      if(options.e)
-      {
-        char[] passwordToEncrypt = console.readPassword("%s:",
-                                                        "Enter the password you want to encrypt")
-
-        println CodecUtils.encodeString(oneWayCodec, new String(passwordToEncrypt))
-        return
-      }
-      else
-      {
-        
-      }
-    }
-    else
-    {
-      println "Use -e or -c"
-      cli.usage()
+      println Checksums.compute(new File(options.c).bytes)
       return
     }
 
+    if(options.e)
+    {
+      def console = System.console()
+      if(!console)
+        throw new IllegalStateException("not in console mode...")
 
+      char[] p0 = console.readPassword("%s:", "Enter the encryption passphrase (default to ${ObfuscatedPasswordCodec.DEFAULT_PASSPHRASE})")
+      if(!p0)
+        p0 = ObfuscatedPasswordCodec.DEFAULT_PASSPHRASE.toCharArray()
+
+      def codec = new ObfuscatedPasswordCodec(new String(p0))
+
+      char[] passwordToEncrypt = console.readPassword("%s:",
+                                                      "Enter the password you want to encrypt")
+
+      println CodecUtils.encodeString(codec, new String(passwordToEncrypt))
+      return
+    }
+
+    println "Use -e or -c"
+    cli.usage()
   }
 }

@@ -39,7 +39,7 @@ public class TestAgentServerPackager extends BasePackagerTest
       shell.saveContent(inputPackage.createRelative('version.txt'), GLU_VERSION)
       shell.saveContent(inputPackage.createRelative("${GLU_VERSION}/lib/acme.jar"), "this is the jar")
       shell.saveContent(inputPackage.createRelative("${GLU_VERSION}/lib/acme-2.jar.lnk"),
-                        "../../../../lib/acme-2.jar\n${shell.sha1(acme2)}")
+                        "../../../../lib/acme-2.jar\n${shell.sha256(acme2)}")
       def shellScript = shell.saveContent(inputPackage.createRelative("${GLU_VERSION}/bin/acme.sh"), "this is the shell script")
       shell.chmodPlusX(shellScript) // make executable
 

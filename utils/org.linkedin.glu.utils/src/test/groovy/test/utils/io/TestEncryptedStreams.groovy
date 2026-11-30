@@ -26,33 +26,43 @@ public class TestEncryptedStreams extends GroovyTestCase
   public void testEncryptAndDecryptWithSamePassword()
   {
     String text = "this is my test string"
-
-    ByteArrayOutputStream baos = new ByteArrayOutputStream()
-
-    // in jdk1.7 Blowfish seems to be limited to 128 bits...
     String password = "0o9ijht65tgfrdtg"
 
+    byte[] encrypted = encrypt(password, text)
+
+    assertFalse(new String(encrypted, "ISO-8859-1").contains(text))
+    assertEquals(text, decrypt(password, encrypted))
+
+    // encrypting twice gives a different result (random salt and iv)
+    assertFalse(Arrays.equals(encrypted, encrypt(password, text)))
+
+    // wrong password => authentication failure
+    shouldFail(IOException) { decrypt("different", encrypted) }
+
+    // altered content => authentication failure
+    byte[] altered = encrypted.clone()
+    altered[altered.length - 1] = (byte) (altered[altered.length - 1] ^ 1)
+    shouldFail(IOException) { decrypt(password, altered) }
+
+    // not an encrypted stream
+    shouldFail(IOException) { decrypt(password, text.getBytes("UTF-8")) }
+  }
+
+  private static byte[] encrypt(String password, String text)
+  {
+    ByteArrayOutputStream baos = new ByteArrayOutputStream()
     GluGroovyIOUtils.withStreamToEncrypt(password, baos) { OutputStream os ->
       os << text
     }
+    return baos.toByteArray()
+  }
 
-    ByteArrayInputStream bais = new ByteArrayInputStream(baos.toByteArray())
-
-    baos = new ByteArrayOutputStream()
-
-    GluGroovyIOUtils.withStreamToDecrypt(password, bais) { InputStream is ->
+  private static String decrypt(String password, byte[] encrypted)
+  {
+    ByteArrayOutputStream baos = new ByteArrayOutputStream()
+    GluGroovyIOUtils.withStreamToDecrypt(password, new ByteArrayInputStream(encrypted)) { InputStream is ->
       baos << is
     }
-
-    assertEquals(text, new String(baos.toByteArray(), "UTF-8"))
-
-    baos = new ByteArrayOutputStream()
-
-    GluGroovyIOUtils.withStreamToDecrypt("different", bais) { InputStream is ->
-      baos << is
-    }
-
-    assertTrue(text != new String(baos.toByteArray(), "UTF-8"))
-
+    return new String(baos.toByteArray(), "UTF-8")
   }
 }

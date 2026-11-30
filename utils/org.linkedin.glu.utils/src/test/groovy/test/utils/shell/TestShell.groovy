@@ -748,6 +748,17 @@ out << "done copy...\${token2}"
     }
   }
 
+  void testSha256()
+  {
+    ShellImpl.createTempShell { Shell shell ->
+      def foo = shell.saveContent('/foo.txt', 'abc\n')
+      assertEquals('edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb',
+                   shell.sha256(foo))
+      assertEquals('855e77bb9d8fc068ca812a39d07bad50dc012d7f07c346d7e56a4f25075e4070',
+                   shell.digest(foo, 'SHA3-256'))
+    }
+  }
+
   /**
    * Test the tail from offset capability
    */

@@ -30,6 +30,8 @@ import org.linkedin.util.clock.Clock
 import org.linkedin.glu.agent.rest.client.ConfigurableFactoryImpl
 import org.linkedin.glu.agent.rest.client.ConfigurableFactory
 import org.linkedin.util.codec.Base64Codec
+import org.linkedin.util.codec.GluCodecs
+import org.linkedin.util.codec.OneWayCodec
 import org.linkedin.util.clock.SystemClock
 import org.linkedin.glu.agent.rest.client.RestClientFactoryImpl
 
@@ -170,6 +172,70 @@ class TestIZKClientFactory extends GroovyTestCase
     assertEquals('127.0.0.1:3333', client.factory.connectString)
     assertEquals(Timespan.parse('33s'), client.factory.sessionTimeout)
     assertFalse(zkPropertiesFile.exists())
+  }
+
+  /**
+   * The agent accepts the HMAC-SHA256 checksum and the legacy (glu 5.x) one
+   */
+  void testRestZooKeeperChecksums()
+  {
+    def zkPropertiesFile = fs.root.'zk.properties'.file
+
+    // first we store the file
+    Properties p = new Properties()
+    p['glu.agent.zkSessionTimeout'] = '33s'
+    p['glu.agent.rest.nonSecure.port'] = '9998'
+    p['glu.agent.zkProperties'] = zkPropertiesFile.canonicalPath
+
+    // current console (HMAC-SHA256) and glu 5.x console (SHA-1) must both be accepted
+    [GluCodecs.remoteConfigCodec(), GluCodecs.legacyRemoteConfigCodec()].each { consoleCodec ->
+      zkPropertiesFile.delete()
+      OneWayCodec codec = consoleCodec
+      ConfigurableFactory cf = new ConfigurableFactoryImpl(port: 9998,
+                                                           codec: codec,
+                                                           restClientFactory: RestClientFactoryImpl.create([sslEnabled: false]))
+
+      def thread1 = Thread.start {
+        GroovyConcurrentUtils.waitForCondition(clock, '10s', null) {
+          cf.withRemoteConfigurable('localhost') { Configurable c ->
+            try
+            {
+              c.configure(['glu.agent.zkConnectString': '127.0.0.1:3333'])
+              return true
+            }
+            catch (CannotConfigureException e)
+            {
+              if(log.isDebugEnabled())
+                log.debug('ignored exception', e)
+              return false
+            }
+          }
+        }
+      }
+
+      def client
+
+      def thread2 = Thread.start {
+        def factory = new IZKClientFactory(config: p,
+                                           codec: GluCodecs.remoteConfigCodec(),
+                                           legacyCodec: GluCodecs.legacyRemoteConfigCodec())
+        client = factory.create()
+      }
+
+      // we wait for the 1st thread to finish
+      thread1.join()
+
+      // then we leave some time to the other thread to finish
+      thread2.join(Timespan.parse('5s').durationInMilliseconds)
+
+      // if not finished we interrupt it
+      thread2.interrupt()
+
+      assertNotNull('client is null', client)
+      assertEquals('127.0.0.1:3333', client.factory.connectString)
+      assertEquals(Timespan.parse('33s'), client.factory.sessionTimeout)
+      assertFalse(zkPropertiesFile.exists())
+    }
   }
 
   /**

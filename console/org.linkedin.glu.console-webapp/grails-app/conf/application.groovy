@@ -384,10 +384,10 @@ environments {
     // configuration parameters
     console.sslEnabled = true
 
-    console.keystorePassword = 'nacEn92x8-1'
-    console.keyPassword = 'nWVxpMg6Tkv'
+    console.keystorePassword = '{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
+    console.keyPassword = '{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
 
-    console.truststorePassword = 'nacEn92x8-1'
+    console.truststorePassword = '{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
 
     console.bootstrap.fabrics = [
       [ name: 'glu-dev-1', zkConnectString: '127.0.0.1:2181', zkSessionTimeout: '5s', color: '#005a87' ],
@@ -418,10 +418,10 @@ environments {
     // configuration parameters
     console.sslEnabled = true
 
-    console.keystorePassword = 'nacEn92x8-1'
-    console.keyPassword = 'nWVxpMg6Tkv'
+    console.keystorePassword = '{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
+    console.keyPassword = '{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
 
-    console.truststorePassword = 'nacEn92x8-1'
+    console.truststorePassword = '{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
 
     console.defaults = console.dev.defaults
 

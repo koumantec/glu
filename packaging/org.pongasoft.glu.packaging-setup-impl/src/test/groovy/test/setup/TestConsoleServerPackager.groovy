@@ -428,13 +428,13 @@ console.sslEnabled=true
 def keysDir = System.properties['org.linkedin.glu.console.keys.dir'] ?: "${System.properties['user.dir']}/keys"
 
 console.keystorePath="${keysDir}/console.keystore"
-console.keystorePassword = 'nacEn92x8-1'
-console.keyPassword = 'nWVxpMg6Tkv'
+console.keystorePassword = '{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
+console.keyPassword = '{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
 
 console.secretkeystorePath="${keysDir}/console.secretkeystore"
 
 console.truststorePath="${keysDir}/agent.truststore"
-console.truststorePassword = 'nacEn92x8-1'
+console.truststorePassword = '{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD'
 
 
 console.trackerService.zookeeperRoot = '/org/glu'

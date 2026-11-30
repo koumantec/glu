@@ -70,7 +70,7 @@ class ModelControllerSpec extends Specification implements ControllerUnitTest<Mo
       assertEquals("updater", controller.response.getHeader('X-glu-setAsCurrentBy'))
       assertEquals(now - 10 as String, controller.response.getHeader('X-glu-timeCreated'))
       assertEquals(now as String, controller.response.getHeader('X-glu-timeSetAsCurrent'))
-      assertEquals("5b6a1c68a918ce45af6a5cbc1c93ea09ec82ddbc", controller.response.getHeader('ETag'))
+      assertEquals("c52eaf03914186be78b516088b7f77d5cea512225c4d178157ed3f1b9553ec03", controller.response.getHeader('ETag'))
     }
   }
 
@@ -96,7 +96,7 @@ class ModelControllerSpec extends Specification implements ControllerUnitTest<Mo
       controller.request.fabric = [name: 'f1']
       controller.request['jakarta.servlet.forward.query_string'] = "prettyPrint=true"
       controller.params.prettyPrint = true
-      controller.request.addHeader('If-None-Match', "5b6a1c68a918ce45af6a5cbc1c93ea09ec82ddbc")
+      controller.request.addHeader('If-None-Match', "c52eaf03914186be78b516088b7f77d5cea512225c4d178157ed3f1b9553ec03")
       controller.rest_get_static_model()
 
       assertEquals(HttpServletResponse.SC_NOT_MODIFIED, controller.response.status)
@@ -126,7 +126,7 @@ class ModelControllerSpec extends Specification implements ControllerUnitTest<Mo
       controller.request.fabric = [name: 'f1']
       controller.request['jakarta.servlet.forward.query_string'] = "prettyPrint=true"
       controller.params.prettyPrint = true
-      controller.request.addHeader('If-None-Match', "5b6a1c68a918ce45af6a5cbc1c93ea09ec82ddbc")
+      controller.request.addHeader('If-None-Match', "c52eaf03914186be78b516088b7f77d5cea512225c4d178157ed3f1b9553ec03")
       controller.rest_get_static_model()
 
       assertEquals(renderer.prettyPrint(systemModel), controller.response.contentAsString)
@@ -134,7 +134,7 @@ class ModelControllerSpec extends Specification implements ControllerUnitTest<Mo
       assertEquals("updater", controller.response.getHeader('X-glu-setAsCurrentBy'))
       assertEquals(now - 10 as String, controller.response.getHeader('X-glu-timeCreated'))
       assertEquals(now as String, controller.response.getHeader('X-glu-timeSetAsCurrent'))
-      assertEquals("611aa12f3a829bebdd78dddd6d50ea50dda4fd64", controller.response.getHeader('ETag'))
+      assertEquals("4fc385fb4544d0dfa922fc61abb03044339ca7808f4207bd624efd4a9cf5e6e8", controller.response.getHeader('ETag'))
     }
   }
 
@@ -159,7 +159,7 @@ class ModelControllerSpec extends Specification implements ControllerUnitTest<Mo
       controller.request.fabric = [name: 'f1']
       controller.request['jakarta.servlet.forward.query_string'] = "prettyPrint=true&legacy=true"
       controller.params.prettyPrint = true
-      controller.request.addHeader('If-None-Match', "5b6a1c68a918ce45af6a5cbc1c93ea09ec82ddbc")
+      controller.request.addHeader('If-None-Match', "c52eaf03914186be78b516088b7f77d5cea512225c4d178157ed3f1b9553ec03")
       controller.rest_get_static_model()
 
       assertEquals(renderer.prettyPrint(systemModel), controller.response.contentAsString)
@@ -167,7 +167,7 @@ class ModelControllerSpec extends Specification implements ControllerUnitTest<Mo
       assertEquals("updater", controller.response.getHeader('X-glu-setAsCurrentBy'))
       assertEquals(now - 10 as String, controller.response.getHeader('X-glu-timeCreated'))
       assertEquals(now as String, controller.response.getHeader('X-glu-timeSetAsCurrent'))
-      assertEquals("003759e71e5011ef38f5aed872e23c2466fbd6e8", controller.response.getHeader('ETag'))
+      assertEquals("c655d0dda5440c4d666e2c775fdbc620fba09716ac1542be88a184918ba504e6", controller.response.getHeader('ETag'))
     }
   }
 
@@ -184,7 +184,7 @@ class ModelControllerSpec extends Specification implements ControllerUnitTest<Mo
       controller.rest_get_live_model()
 
       assertEquals(renderer.prettyPrint(systemModel), controller.response.contentAsString)
-      assertEquals("b2b6bb2f0592a918be17d1c2d55ac1411fcf3af3", controller.response.getHeader('ETag'))
+      assertEquals("5fcff64f6c83d9970591579ecb047e5adf48c9fe5fcc1e337b21b3430980dbb6", controller.response.getHeader('ETag'))
     }
   }
 
@@ -198,7 +198,7 @@ class ModelControllerSpec extends Specification implements ControllerUnitTest<Mo
       controller.request.system = systemModel
       controller.request['jakarta.servlet.forward.query_string'] = "prettyPrint=true"
       controller.params.prettyPrint = true
-      controller.request.addHeader('If-None-Match', "b2b6bb2f0592a918be17d1c2d55ac1411fcf3af3")
+      controller.request.addHeader('If-None-Match', "5fcff64f6c83d9970591579ecb047e5adf48c9fe5fcc1e337b21b3430980dbb6")
       controller.rest_get_live_model()
 
       assertEquals(HttpServletResponse.SC_NOT_MODIFIED, controller.response.status)
@@ -216,11 +216,11 @@ class ModelControllerSpec extends Specification implements ControllerUnitTest<Mo
       controller.request.system = systemModel
       controller.request['jakarta.servlet.forward.query_string'] = "prettyPrint=true"
       controller.params.prettyPrint = true
-      controller.request.addHeader('If-None-Match', "b2b6bb2f0592a918be17d1c2d55ac1411fcf3af3")
+      controller.request.addHeader('If-None-Match', "5fcff64f6c83d9970591579ecb047e5adf48c9fe5fcc1e337b21b3430980dbb6")
       controller.rest_get_live_model()
 
       assertEquals(renderer.prettyPrint(systemModel), controller.response.contentAsString)
-      assertEquals("0280aa36c429a83554c69c5fcf5192011a0ea066", controller.response.getHeader('ETag'))
+      assertEquals("82d91bf84376fc194b04dcf8b71cd154398a6091850181ed2a19f6d7616820c8", controller.response.getHeader('ETag'))
     }
   }
 
@@ -235,11 +235,11 @@ class ModelControllerSpec extends Specification implements ControllerUnitTest<Mo
       controller.request['jakarta.servlet.forward.query_string'] = "prettyPrint=true&legacy=true"
       controller.params.prettyPrint = true
       controller.params.legacy = true
-      controller.request.addHeader('If-None-Match', "b2b6bb2f0592a918be17d1c2d55ac1411fcf3af3")
+      controller.request.addHeader('If-None-Match', "5fcff64f6c83d9970591579ecb047e5adf48c9fe5fcc1e337b21b3430980dbb6")
       controller.rest_get_live_model()
 
       assertEquals(renderer.prettyPrint(systemModel), controller.response.contentAsString)
-      assertEquals("5fccb2ee7406abeecea9026f14f8980b941053a5", controller.response.getHeader('ETag'))
+      assertEquals("035d3ce000e083b16ece002cea3b26b45fbea29b58297e3a6ddee73ebd606406", controller.response.getHeader('ETag'))
     }
   }
 

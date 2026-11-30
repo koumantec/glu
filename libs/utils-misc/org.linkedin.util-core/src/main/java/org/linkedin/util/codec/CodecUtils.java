@@ -70,6 +70,11 @@ public class CodecUtils
 
   /**
    * Create a <code>Random</code> object by extracting the seed from the password.
+   *
+   * <p>Not a cryptographic usage: the SHA-1 digest only turns the password into a 48 bits seed used
+   * to shuffle the alphabet of {@link Base64Codec#Base64Codec(String)}. It cannot change without
+   * breaking the values encoded by glu &lt;= 5.x, which is why it is only used to decode legacy
+   * values (see {@link ObfuscatedPasswordCodec}).</p>
    */
   public static Random createRandom(String password)
   {

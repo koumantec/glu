@@ -107,7 +107,7 @@ Generate keystore for the agent
 
 You use the ``keytool`` utility (bundled with java)::
 
-  keytool -genkey -alias agent -keystore agent.keystore -keyalg RSA -keysize 2048 -validity 2000
+  keytool -genkeypair -storetype PKCS12 -alias agent -keystore agent.keystore -keyalg RSA -keysize 3072 -sigalg SHA384withRSA -validity 2000
 
   Enter keystore password:  XXXXXXX
   Re-enter new password: XXXXXXX
@@ -130,6 +130,8 @@ You use the ``keytool`` utility (bundled with java)::
 	  (RETURN if same as keystore password): YYYYYYY
   Re-enter new password: YYYYYYY
 
+.. note:: since glu 6.0.0 the keystores are PKCS12 (RSA 3072 bits, ``SHA384withRSA``). With PKCS12, ``keytool`` does not ask for a key password: the key password is the keystore password, so use the same value for both properties. The passwords stored in the configuration are encrypted (``{AES256-GCM}...``, use ``password-manager.sh -e``) and the checksums are SHA-256 (``sha256:<hex>``, use ``password-manager.sh -c <file>``).
+
 .. note:: there are 2 passwords:
 
    1. the password for the keystore (``XXXXXXX``) (``glu.agent.keystorePassword`` in the agent configuration)
@@ -140,7 +142,7 @@ Export the RSA certificate
 
 You use the ``keytool`` utility (bundled with java)::
 
-  keytool -export -keystore agent.keystore -alias agent -file /tmp/test.cert
+  keytool -exportcert -keystore agent.keystore -alias agent -file /tmp/test.cert
 
   Enter keystore password:  XXXXXXX
   Certificate stored in file </tmp/test.cert>
@@ -150,7 +152,7 @@ Import the RSA certificate in the trustore
 
 You use the ``keytool`` utility (bundled with java)::
 
-  keytool -import -alias agent -keystore agent.truststore -file /tmp/test.cert
+  keytool -importcert -storetype PKCS12 -alias agent -keystore agent.truststore -file /tmp/test.cert
 
   Enter keystore password:  AAAAAAA
   Re-enter new password: AAAAAAA
@@ -175,7 +177,7 @@ Generate keystore for the console
 
 You use the ``keytool`` utility (bundled with java)::
 
-  keytool -genkey -alias console -keystore console.keystore -keyalg RSA -keysize 2048 -validity 2000
+  keytool -genkeypair -storetype PKCS12 -alias console -keystore console.keystore -keyalg RSA -keysize 3072 -sigalg SHA384withRSA -validity 2000
 
   Enter keystore password:  WWWWWWW
   Re-enter new password: WWWWWWW
@@ -224,7 +226,7 @@ Export the RSA certificate
 
 You use the ``keytool`` utility (bundled with java)::
 
-  keytool -export -keystore console.keystore -alias console -file /tmp/test.cert
+  keytool -exportcert -keystore console.keystore -alias console -file /tmp/test.cert
 
   Enter keystore password:  WWWWWWW
   Certificate stored in file </tmp/test.cert>
@@ -234,7 +236,7 @@ Import the RSA certificate in the trustore
 
 You use the ``keytool`` utility (bundled with java)::
 
-  keytool -import -alias console -keystore console.truststore -file /tmp/test.cert
+  keytool -importcert -storetype PKCS12 -alias console -keystore console.truststore -file /tmp/test.cert
 
   Enter keystore password:  BBBBBBB
   Re-enter new password: BBBBBBB

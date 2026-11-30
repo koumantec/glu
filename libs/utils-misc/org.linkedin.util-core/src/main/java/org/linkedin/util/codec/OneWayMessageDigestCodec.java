@@ -103,49 +103,51 @@ public class OneWayMessageDigestCodec implements OneWayCodec
   }
 
   /**
-   * Convenient call which create an instance based on the MD5 algorithm.
+   * Convenient call which create an instance based on the SHA-256 algorithm.
    *
    * @param codec the codec to do the <code>byte</code> to <code>String</code>
    * encoding
    * @return the codec */
-  public static OneWayMessageDigestCodec createMD5Instance(OneWayCodec codec)
+  public static OneWayMessageDigestCodec createSHA256Instance(OneWayCodec codec)
   {
-    return createMD5Instance(null, codec);
+    return createWellKnownInstance("SHA-256", null, codec);
   }
 
   /**
-   * Convenient call which create an instance based on the MD5 algorithm.
+   * Convenient call which create an instance based on the SHA-512 algorithm.
    *
-   * @param password the password to use for MD5
    * @param codec the codec to do the <code>byte</code> to <code>String</code>
    * encoding
    * @return the codec */
-  public static OneWayMessageDigestCodec createMD5Instance(String password,
-                                                           OneWayCodec codec)
+  public static OneWayMessageDigestCodec createSHA512Instance(OneWayCodec codec)
   {
-    return createWellKnownInstance("MD5", password, codec);
+    return createWellKnownInstance("SHA-512", null, codec);
+  }
+
+  /**
+   * Convenient call which create an instance based on the SHA3-256 algorithm.
+   *
+   * @param codec the codec to do the <code>byte</code> to <code>String</code>
+   * encoding
+   * @return the codec */
+  public static OneWayMessageDigestCodec createSHA3_256Instance(OneWayCodec codec)
+  {
+    return createWellKnownInstance("SHA3-256", null, codec);
   }
 
   /**
    * Convenient call which create an instance based on the SHA-1 algorithm.
    *
-   * @param codec the codec to do the <code>byte</code> to <code>String</code>
-   * encoding
-   * @return the codec */
-  public static OneWayMessageDigestCodec createSHA1Instance(OneWayCodec codec)
-  {
-    return createSHA1Instance(null, codec);
-  }
-
-  /**
-   * Convenient call which create an instance based on the SHA-1 algorithm.
-   *
+   * @deprecated SHA-1 is broken (collisions): only use it to verify values computed by
+   * glu &lt;= 5.x. Use {@link #createSHA256Instance(OneWayCodec)} (digest) or
+   * {@link HmacCodec} (keyed digest) instead.
    * @param password the password to use for SHA-1
    * @param codec the codec to do the <code>byte</code> to <code>String</code>
    * encoding
    * @return the codec */
-  public static OneWayMessageDigestCodec createSHA1Instance(String password,
-                                                            OneWayCodec codec)
+  @Deprecated
+  public static OneWayMessageDigestCodec createLegacySHA1Instance(String password,
+                                                                  OneWayCodec codec)
   {
     return createWellKnownInstance("SHA-1", password, codec);
   }
