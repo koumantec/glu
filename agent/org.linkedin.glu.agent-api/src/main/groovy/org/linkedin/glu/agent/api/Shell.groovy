@@ -802,11 +802,20 @@ interface Shell
   def withWriter(file, Closure closure)
 
   /**
-   * Computes the sha1 of a file/resource. Returns it as an hex string (40 chars)
+   * Computes the sha-256 of a file/resource. Returns it as an hex string (64 chars)
    *
-   * @return as an hex string (40 chars)
+   * @return as an hex string (64 chars)
    */
-  String sha1(file)
+  String sha256(file)
+
+  /**
+   * Computes the digest of a file/resource using the provided algorithm (SHA-2: <code>SHA-256</code>,
+   * <code>SHA-384</code>, <code>SHA-512</code>... or SHA-3: <code>SHA3-256</code>...). Weak
+   * algorithms (MD5, SHA-1) are rejected. Returns it as an hex string.
+   *
+   * @return as an hex string (2 chars per byte of digest)
+   */
+  String digest(file, String algorithm)
 
   /**
    * Runs the closure in a protected block that will not throw an exception but will return

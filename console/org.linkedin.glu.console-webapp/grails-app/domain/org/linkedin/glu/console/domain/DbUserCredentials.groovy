@@ -16,56 +16,40 @@
 
 package org.linkedin.glu.console.domain
 
-import org.linkedin.util.codec.Base64Codec
-import org.linkedin.util.codec.CodecUtils
-import org.linkedin.util.codec.OneWayMessageDigestCodec
-import org.mindrot.jbcrypt.BCrypt
+import org.linkedin.glu.console.security.Argon2PasswordHash
 
-import java.security.SecureRandom
-
+/**
+ * Passwords are hashed with Argon2id (see {@link Argon2PasswordHash}): no other format is accepted.
+ */
 class DbUserCredentials
 {
-  public static final SecureRandom SECURE_RANDOM = new SecureRandom()
-  public static final int NB_ROUNDS = 12
-
-  static OneWayMessageDigestCodec PASSWORD_CODEC =
-    OneWayMessageDigestCodec.createSHA1Instance('glu', new Base64Codec())
+  static Argon2PasswordHash PASSWORD_HASH = Argon2PasswordHash.INSTANCE
 
   String username
-  String oneWayHashPassword // password processed with one way hash
+  String oneWayHashPassword // Argon2id PHC string (contains the salt and the parameters)
   String x509Pem // Base64 encoded DER certificate
-  String salt // a salt for the one way hash function
 
   boolean validatePassword(String password)
   {
-    if(!password)
+    if(!password || !oneWayHashPassword)
       return false
 
-    if(salt)
-      BCrypt.checkpw(salt + password, oneWayHashPassword)
-    else
-      // for backward compatibility with non seeded passwords
-      computeOneWayHash(password) == oneWayHashPassword
+    return PASSWORD_HASH.verify(password, oneWayHashPassword)
   }
 
   void setPassword(String password)
   {
-    salt = BCrypt.gensalt(NB_ROUNDS, SECURE_RANDOM)
-    oneWayHashPassword = BCrypt.hashpw(salt + password, BCrypt.gensalt(NB_ROUNDS, SECURE_RANDOM))
-  }
-  
-  public static String computeOneWayHash(String password)
-  {
-    CodecUtils.encodeString(PASSWORD_CODEC, password)
+    // the setter must be called explicitly (and not the field assigned directly) so that GORM
+    // marks the property dirty: otherwise the update of an existing entity is not saved
+    setOneWayHashPassword(PASSWORD_HASH.hash(password))
   }
 
   static constraints = {
     username(nullable: false, blank: false, unique: true)
     oneWayHashPassword(nullable: true, blank: false)
     x509Pem(nullable: true, blank: false)
-    salt(nullable: true, blank: false)
   }
 
-  static transients = ['password', 'PASSWORD_CODEC', 'SECURE_RANDOM']
+  static transients = ['password', 'PASSWORD_HASH']
 
 }

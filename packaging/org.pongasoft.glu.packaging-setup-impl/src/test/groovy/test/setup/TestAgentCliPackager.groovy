@@ -79,11 +79,11 @@ url=https://localhost:12906/
 sslEnabled=true
 
 keystorePath=./conf/keys/console.keystore
-keystorePassword=nacEn92x8-1
-keyPassword=nWVxpMg6Tkv
+keystorePassword={AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD
+keyPassword={AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD
 
 truststorePath=./conf/keys/agent.truststore
-truststorePassword=nacEn92x8-1
+truststorePassword={AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD
 
 
 """,

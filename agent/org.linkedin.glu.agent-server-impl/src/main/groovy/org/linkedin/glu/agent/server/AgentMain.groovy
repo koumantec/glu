@@ -46,11 +46,13 @@ import org.linkedin.groovy.util.io.fs.FileSystemImpl
 import org.linkedin.groovy.util.ivy.IvyURLHandler
 import org.linkedin.groovy.util.net.GroovyNetUtils
 import org.linkedin.util.clock.Timespan
-import org.linkedin.util.codec.Base64Codec
 import org.linkedin.util.codec.Codec
 import org.linkedin.util.codec.CodecUtils
 import org.linkedin.util.codec.OneWayCodec
-import org.linkedin.util.codec.OneWayMessageDigestCodec
+import org.linkedin.glu.agent.rest.common.TlsDefaults
+import org.linkedin.util.codec.Checksums
+import org.linkedin.util.codec.GluCodecs
+import org.linkedin.util.security.KeyStores
 import org.linkedin.util.lifecycle.Shutdown
 import org.linkedin.util.lifecycle.ShutdownProxy
 import org.linkedin.util.reflect.ObjectProxyBuilder
@@ -97,20 +99,10 @@ class AgentMain implements LifecycleListener, Configurable
   public static final String MODULE = AgentMain.class.getName();
   public static final Logger log = LoggerFactory.getLogger(MODULE);
 
-  private static final Codec TWO_WAY_CODEC
-  private static final OneWayCodec ONE_WAY_CODEC
-  private static final OneWayCodec ONE_WAY_CODEC_2
-
-  static {
-    String p0 = "gluos2way"
-    TWO_WAY_CODEC = new Base64Codec(p0)
-    String p1 = "gluos1way1"
-    ONE_WAY_CODEC =
-      OneWayMessageDigestCodec.createSHA1Instance(p1, TWO_WAY_CODEC)
-    String p2 = "gluos1way2"
-    ONE_WAY_CODEC_2 =
-      OneWayMessageDigestCodec.createSHA1Instance(p1, new Base64Codec(p2))
-  }
+  // passwords in the configuration (AES-256-GCM)
+  private static final Codec TWO_WAY_CODEC = GluCodecs.passwordCodec()
+  // checksum of the remote configuration (HMAC-SHA256)
+  private static final OneWayCodec REMOTE_CONFIG_CODEC = GluCodecs.remoteConfigCodec()
 
   protected File _persistentPropertiesFile
   protected IZKClient _zkClient
@@ -416,7 +408,7 @@ class AgentMain implements LifecycleListener, Configurable
 
   protected def getRemoteConfigCodec()
   {
-    return ONE_WAY_CODEC_2
+    return REMOTE_CONFIG_CODEC
   }
 
   protected def getTwoWayCodec()
@@ -424,14 +416,11 @@ class AgentMain implements LifecycleListener, Configurable
     TWO_WAY_CODEC
   }
 
-  protected def getOneWayCodec()
-  {
-    ONE_WAY_CODEC
-  }
-
   protected IZKClient createZooKeeperClient(def config)
   {
-    def factory = new IZKClientFactory(config: config, codec: remoteConfigCodec, prefix: prefix)
+    def factory = new IZKClientFactory(config: config,
+                                       codec: remoteConfigCodec,
+                                       prefix: prefix)
     IZKClient zkClient = factory.create()
 
     if(zkClient)
@@ -623,7 +612,10 @@ class AgentMain implements LifecycleListener, Configurable
       params.add('defaultThreads',
                  Config.getOptionalString(_config, "${prefix}.agent.rest.server.defaultThreads", '3'))
 
-      params.add('disabledProtocols', 'SSLv2Hello SSLv3')
+      // only TLS 1.3 and TLS 1.2, PKCS12 keystores only (checked in fetchFile)
+      params.add('enabledProtocols', TlsDefaults.ENABLED_PROTOCOLS)
+      params.add('keyStoreType', TlsDefaults.KEYSTORE_TYPE)
+      params.add('trustStoreType', TlsDefaults.KEYSTORE_TYPE)
       
       def server = restServerFactory.createRestServer(true, address, port)
       server.setContext(serverContext)
@@ -1024,9 +1016,9 @@ class AgentMain implements LifecycleListener, Configurable
   protected File fetchFile(fileLocation, checksum)
   {
     File file = GroovyIOUtils.toFile(fileLocation)
-    def computedChecksum = oneWayCodec.encode(file.readBytes())
-    if(computedChecksum != checksum)
-      throw new IllegalArgumentException("wrong checksum for ${fileLocation}")
+    if(!Checksums.verify(file.readBytes(), checksum?.toString()))
+      throw new IllegalArgumentException("wrong checksum for ${fileLocation} (expecting sha256:<hex>)")
+    KeyStores.requirePKCS12(file)
     return file
   }
 }

@@ -65,6 +65,85 @@ class TestEncryptionUtils extends GroovyTestCase
     keyFile.delete()
   }
 
+  /**
+   * New keystores are PKCS12 with 256 bits keys
+   */
+  public void testNewKeyStoreIsPKCS12()
+  {
+    File keyFile = fileSystem.toResource("new.keystore").file
+    EncryptionUtils.createSecretKey(keyFile, "key1", "ksp", "ksp")
+    def ks = java.security.KeyStore.getInstance(keyFile, "ksp".toCharArray())
+    assertEquals("PKCS12", ks.type)
+    assertEquals(32, EncryptionUtils.getSecretKeys(keyFile, "ksp", "ksp")['key1'].size())
+  }
+
+  /**
+   * Only PKCS12 keystores are accepted (JCEKS / JKS are rejected)
+   */
+  public void testJCEKSKeyStoreIsRejected()
+  {
+    File keyFile = fileSystem.toResource("jceks.keystore").file
+    def ks = java.security.KeyStore.getInstance("JCEKS")
+    ks.load(null, "storepwd".toCharArray())
+    def key = new javax.crypto.spec.SecretKeySpec('encryptionkey123'.getBytes(), 'AES')
+    ks.setEntry('key1', new java.security.KeyStore.SecretKeyEntry(key),
+                new java.security.KeyStore.PasswordProtection("keypwd".toCharArray()))
+    keyFile.withOutputStream { ks.store(it, "storepwd".toCharArray()) }
+
+    shouldFail(IOException) {
+      EncryptionUtils.getSecretKeys(keyFile, "storepwd", "keypwd")
+    }
+  }
+
+  /**
+   * The jdk silently loads a JKS file as PKCS12: it must be rejected as well
+   */
+  public void testJKSKeyStoreIsRejected()
+  {
+    File keyFile = fileSystem.toResource("jks.keystore").file
+    def ks = java.security.KeyStore.getInstance("JKS")
+    ks.load(null, "storepwd".toCharArray())
+    keyFile.withOutputStream { ks.store(it, "storepwd".toCharArray()) }
+
+    shouldFail(IOException) {
+      EncryptionUtils.getSecretKeys(keyFile, "storepwd", "keypwd")
+    }
+  }
+
+  /**
+   * Only AES/GCM values are recognized: an AES/CBC value is not decrypted
+   */
+  public void testCBCValueIsNotDecrypted()
+  {
+    Map<String, byte[]> secretKeys = ['key1': 'encryptionkey123'.getBytes()]
+    String cbc = "Encrypted-AES/CBC/PKCS5Padding(abc,def,ghi)"
+
+    assertFalse(EncryptionUtils.isEncrypted(cbc))
+    assertEquals("a=${cbc}".toString(), EncryptionUtils.decryptBuffer("a=${cbc}", secretKeys))
+    shouldFail(IOException) { EncryptionUtils.decrypt(cbc, secretKeys) }
+
+    String current = EncryptionUtils.encrypt('secret', secretKeys, 'key1')
+    assertTrue(current.startsWith("Encrypted-AES/GCM/NoPadding("))
+    assertEquals('secret', EncryptionUtils.decrypt(current, secretKeys))
+  }
+
+  /**
+   * AES/GCM is authenticated: an altered value is rejected
+   */
+  public void testTamperedValueIsRejected()
+  {
+    Map<String, byte[]> secretKeys = ['key1': 'encryptionkey123encryptionkey123'.getBytes()]
+    String encrypted = EncryptionUtils.encrypt('secret', secretKeys, 'key1')
+    def b64 = new org.linkedin.util.codec.Base64Codec()
+    def parts = encrypted.substring(encrypted.indexOf('(') + 1, encrypted.length() - 1).split(',')
+    byte[] ct = b64.decode(parts[0])
+    ct[0] = (byte) (ct[0] ^ 1)
+    String tampered = "Encrypted-AES/GCM/NoPadding(${b64.encode(ct)},${parts[1]},${parts[2]})"
+    shouldFail(javax.crypto.AEADBadTagException) {
+      EncryptionUtils.decrypt(tampered, secretKeys)
+    }
+  }
+
   public void testEncryptDecrypt()
   {
     String passwordFileName = "testencryption.properties";

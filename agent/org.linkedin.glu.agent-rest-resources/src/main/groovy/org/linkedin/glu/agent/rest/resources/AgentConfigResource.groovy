@@ -17,6 +17,7 @@
 
 package org.linkedin.glu.agent.rest.resources
 
+import java.security.MessageDigest
 import org.linkedin.util.lifecycle.Configurable
 import org.restlet.data.Status
 import org.restlet.representation.Representation
@@ -77,8 +78,14 @@ class AgentConfigResource extends BaseResource
       sb.append(v).append('\n')
     }
 
-    def computedChecksum = codec.encode(sb.toString().getBytes('UTF-8'))
+    if(expectedChecksum == null)
+      return false
 
-    return computedChecksum == expectedChecksum
+    byte[] content = sb.toString().getBytes('UTF-8')
+
+    def computedChecksum = codec.encode(content)
+
+    return MessageDigest.isEqual(computedChecksum.getBytes('UTF-8'),
+                                 expectedChecksum.toString().getBytes('UTF-8'))
   }
 }

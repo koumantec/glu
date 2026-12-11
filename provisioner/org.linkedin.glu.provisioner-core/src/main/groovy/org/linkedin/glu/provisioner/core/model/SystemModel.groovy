@@ -18,11 +18,7 @@
 package org.linkedin.glu.provisioner.core.model
 
 import org.linkedin.glu.provisioner.core.model.builder.SystemModelBuilder
-import org.linkedin.util.codec.CodecUtils
-import org.linkedin.util.codec.OneWayCodec
-import org.linkedin.util.codec.OneWayMessageDigestCodec
 import org.linkedin.groovy.util.json.JsonUtils
-import org.linkedin.util.codec.HexaCodec
 import org.linkedin.util.lang.LangUtils
 import org.linkedin.groovy.util.collections.GroovyCollectionsUtils
 
@@ -34,8 +30,6 @@ import org.linkedin.glu.utils.tags.TaggeableTreeSetImpl
  * @author ypujante@linkedin.com  */
 class SystemModel implements MetadataProvider
 {
-  public static final OneWayCodec SHA1 =
-    OneWayMessageDigestCodec.createSHA1Instance('', HexaCodec.INSTANCE)
 
   private final Map<String, SystemEntry> _entries = new TreeMap()
   private final Map<String, Collection<String>> _children = new HashMap<String,Collection<String>>()
@@ -59,20 +53,6 @@ class SystemModel implements MetadataProvider
   String getName()
   {
     metadata.name
-  }
-
-  /**
-   * @return the sha1 of the content (does not include the id) */
-  @Deprecated // use SystemModelRenderer.computeSystemId instead!
-   String computeContentSha1()
-  {
-    // YP note: since glu 132 (use of jackson) the following code is left on purpose to use
-    // org.json rather than the new jackson because of the fact that the output of prettyPrint
-    // is different which would generate a different sha-1 for the same model!
-    def ext = toExternalRepresentation()
-    ext.remove('id') // we remove id from the computation
-    def json = JsonUtils.toJSON(ext).toString(2)
-    CodecUtils.encodeString(SHA1, json)
   }
 
   void addEntry(SystemEntry entry)

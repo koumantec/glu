@@ -22,7 +22,11 @@ import org.linkedin.util.codec.Base64Codec
 import org.linkedin.util.codec.Codec
 import org.linkedin.util.codec.CodecUtils
 import org.linkedin.util.codec.OneWayCodec
-import org.linkedin.util.codec.OneWayMessageDigestCodec
+import org.linkedin.util.codec.Checksums
+import org.linkedin.util.codec.GluCodecs
+import org.linkedin.util.codec.HmacCodec
+import org.linkedin.util.codec.ObfuscatedPasswordCodec
+import org.linkedin.util.security.KeyStores
 import org.linkedin.util.io.resource.Resource
 import org.pongasoft.glu.provisioner.core.metamodel.KeyStoreMetaModel
 import org.pongasoft.glu.provisioner.core.metamodel.KeysMetaModel
@@ -49,14 +53,20 @@ public class KeysGenerator
   Shell shell
   Resource outputFolder
   String masterPassword
-  String sha1Password = 'gluos1way1'
-  String encryptingKey = 'gluos2way'
+  String encryptingKey = GluCodecs.PASSWORD_PASSPHRASE
   boolean generateRelativeKeyStoreUri = false
+
+  /**
+   * PKCS12 keystores only. Note that with PKCS12 the key password is the store password (keytool
+   * ignores a different <code>-keypass</code>).
+   */
+  static final String storeType = KeyStores.TYPE
 
   def opts =
     [
       keyalg: 'RSA',
-      keysize: 2048,
+      keysize: 3072, // NIST SP 800-57: 128 bits of security (2048 bits is only acceptable until 2030)
+      sigalg: 'SHA384withRSA',
       validity: 2000,
       dname: "cn=glu-cn,ou=glu-ou,o=glu-o,c=glu-c"
     ]
@@ -65,8 +75,11 @@ public class KeysGenerator
   def passwords = [:]
   def encryptedPasswords = [:]
 
+  /**
+   * Each password is derived from the master password: HMAC-SHA256(masterPassword, name)
+   */
   def passwordGenerator = { String name ->
-    OneWayCodec codec  = OneWayMessageDigestCodec.createSHA1Instance(masterPassword, base64Codec)
+    OneWayCodec codec = HmacCodec.createHmacSHA256Instance(masterPassword, base64Codec)
     return CodecUtils.encodeString(codec, name)
   }
 
@@ -76,12 +89,14 @@ public class KeysGenerator
     {
       passwords = [
         'agentKeyStore',
-        'agentKey',
         'agentTrustStore',
         'consoleKeyStore',
-        'consoleKey',
         'consoleTrustStore'
       ].collectEntries { p -> [p, passwordGenerator("${p}.password")] }
+
+      // PKCS12: the key password is the store password
+      passwords.agentKey = passwords.agentKeyStore
+      passwords.consoleKey = passwords.consoleKeyStore
     }
 
     return passwords
@@ -109,7 +124,7 @@ public class KeysGenerator
   {
     if(!encryptedPasswords)
     {
-      Base64Codec codec = new Base64Codec(encryptingKey);
+      Codec codec = new ObfuscatedPasswordCodec(encryptingKey);
 
       encryptedPasswords = getPasswords().collectEntries { k, v ->
         [k, CodecUtils.encodeString(codec, v.toString())]
@@ -121,11 +136,7 @@ public class KeysGenerator
 
   String computeChecksum(Resource resource)
   {
-    OneWayCodec oneWayCodec =
-      OneWayMessageDigestCodec.createSHA1Instance(new String(sha1Password),
-                                                  new Base64Codec(new String(encryptingKey)));
-
-    return oneWayCodec.encode(readFile(resource))
+    return Checksums.compute(readFile(resource))
   }
 
   private static byte[] readFile(Resource resource) throws IOException
@@ -151,13 +162,14 @@ public class KeysGenerator
         'keytool',
         '-noprompt',
         '-genkey',
-        '-storetype', 'JKS', // since jdk 9 the default is PKCS12 which does not support a key password different from the store password
+        '-storetype', storeType,
         '-alias', 'agent',
         '-keystore', agentKeyStore.file.canonicalPath,
         '-storepass', getPasswords().agentKeyStore,
         '-keypass', getPasswords().agentKey,
         '-keyalg', opts.keyalg,
         '-keysize', opts.keysize,
+        '-sigalg', opts.sigalg,
         '-validity', opts.validity,
         '-dname', opts.dname
       ]
@@ -209,7 +221,7 @@ public class KeysGenerator
             'keytool',
             '-noprompt',
             '-import',
-            '-storetype', 'JKS', // since jdk 9 the default is PKCS12 which does not support a key password different from the store password
+            '-storetype', storeType,
             '-alias', 'agent',
             '-keystore', agentTrustStore.file.canonicalPath,
             '-storepass', getPasswords().agentTrustStore,
@@ -251,13 +263,14 @@ public class KeysGenerator
         'keytool',
         '-noprompt',
         '-genkey',
-        '-storetype', 'JKS', // since jdk 9 the default is PKCS12 which does not support a key password different from the store password
+        '-storetype', storeType,
         '-alias', 'console',
         '-keystore', consoleKeyStore.file.canonicalPath,
         '-storepass', getPasswords().consoleKeyStore,
         '-keypass', getPasswords().consoleKey,
         '-keyalg', opts.keyalg,
         '-keysize', opts.keysize,
+        '-sigalg', opts.sigalg,
         '-validity', opts.validity,
         '-dname', opts.dname
       ]
@@ -310,7 +323,7 @@ public class KeysGenerator
             'keytool',
             '-noprompt',
             '-import',
-            '-storetype', 'JKS', // since jdk 9 the default is PKCS12 which does not support a key password different from the store password
+            '-storetype', storeType,
             '-alias', 'console',
             '-keystore', consoleTruststore.file.canonicalPath,
             '-storepass', getPasswords().consoleTrustStore,
@@ -348,7 +361,7 @@ public class KeysGenerator
     createResourceInOutputFolder('console.pem') { Resource consolePem ->
 
       shell.withOutputStream(consolePem) { consolePemStream ->
-        KeyStore ks = KeyStore.getInstance("jks");
+        KeyStore ks = KeyStore.getInstance(storeType);
 
         /* Load the key store. */
         shell.withInputStream(toCanonicalPath(consoleKeyStore)) { InputStream stream ->

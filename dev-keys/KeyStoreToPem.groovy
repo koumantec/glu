@@ -24,7 +24,7 @@ import java.security.cert.Certificate
 import java.security.Key
 
 char[] keyStorePassword = System.console().readPassword("Enter keystore password:")
-KeyStore ks = KeyStore.getInstance("jks");
+KeyStore ks = KeyStore.getInstance("PKCS12");
 /* Load the key store. */
 new FileInputStream("console.keystore").withStream {
   ks.load(it, keyStorePassword)

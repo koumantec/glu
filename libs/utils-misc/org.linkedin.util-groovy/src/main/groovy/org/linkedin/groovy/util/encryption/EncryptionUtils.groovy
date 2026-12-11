@@ -28,22 +28,29 @@ import java.util.regex.Pattern
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
-import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.GCMParameterSpec
+import java.nio.charset.StandardCharsets
 import javax.crypto.spec.SecretKeySpec
 import org.linkedin.util.codec.Base64Codec
+import org.linkedin.util.security.KeyStores
 
 public class EncryptionUtils
 {
   private static final String ALGORITHM = "AES";
-  private static final String MODE = "CBC";
-  private static final String PADDING = "PKCS5Padding";
-  private static final String KEYSTORETYPE = "JCEKS"
-  private static final String CRYPTO = ALGORITHM + "/" + MODE + "/" + PADDING;
+  // keystores are PKCS12 only
+  private static final String KEYSTORETYPE = KeyStores.TYPE
+  private static final int KEY_SIZE = 256
+
+  // authenticated encryption (AES-GCM, 96 bits random IV, 128 bits tag)
+  private static final String CRYPTO = ALGORITHM + "/GCM/NoPadding";
+  private static final int GCM_IV_SIZE = 12
+  private static final int GCM_TAG_SIZE = 128
 
   private static final SecureRandom RANDOM = new SecureRandom();
   private static final String ENCRYPTEDPREFIX = "Encrypted-" + CRYPTO + "(";
   private static final String ENCRYPTEDSUFFIX = ")";
-  private static final String REGEXTOMATCH = "Encrypted-" + CRYPTO + "\\(" + "[^\\" + ENCRYPTEDSUFFIX + "]+\\" + ENCRYPTEDSUFFIX;
+  private static final String REGEXTOMATCH =
+    "Encrypted-" + Pattern.quote(CRYPTO) + "\\(" + "[^\\" + ENCRYPTEDSUFFIX + "]+\\" + ENCRYPTEDSUFFIX;
   private static final Pattern ENCRYPTEDPATTERN = Pattern.compile("(" + REGEXTOMATCH + ")");
 
   private static final Base64Codec BASE64CODEC = new Base64Codec();
@@ -68,7 +75,7 @@ public class EncryptionUtils
 
     if (genKey) {
       KeyGenerator keyGen = KeyGenerator.getInstance(ALGORITHM);
-      keyGen.init(128); // 192 and 256 bits may not be available
+      keyGen.init(KEY_SIZE, RANDOM);
       SecretKey sk = keyGen.generateKey();
       saveSecretKey(sk, keyFile, keyName, keyStorePassword, secretKeyPassword);
     }
@@ -78,16 +85,9 @@ public class EncryptionUtils
   {
     KeyStore ks = KeyStore.getInstance(KEYSTORETYPE);
 
-    if (keyFile.exists()) {
-      java.io.FileInputStream fis = null;
-      try {
-        fis = new java.io.FileInputStream(keyFile);
-        ks.load(fis, keyStorePassword.toCharArray());
-      } finally {
-        if (fis != null) {
-          fis.close();
-        }
-      }
+    if (keyFile.exists() && keyFile.length() > 0) {
+      KeyStores.requirePKCS12(keyFile)
+      keyFile.withInputStream { ks.load(it, keyStorePassword.toCharArray()) }
     } else {
       ks.load(null, keyStorePassword.toCharArray());
     }
@@ -160,14 +160,17 @@ public class EncryptionUtils
     SecretKeySpec sks = getSecretKeySpec(secretKeys, keyName);
     Cipher cipher = Cipher.getInstance(CRYPTO);
 
-    def iv = generateIV(cipher);
-    cipher.init(Cipher.ENCRYPT_MODE, sks, new IvParameterSpec(iv), RANDOM);
-    byte[] encrypted = cipher.doFinal(value.getBytes());
+    byte[] iv = new byte[GCM_IV_SIZE];
+    RANDOM.nextBytes(iv);
+    cipher.init(Cipher.ENCRYPT_MODE, sks, new GCMParameterSpec(GCM_TAG_SIZE, iv));
+    // the key name is authenticated as well
+    cipher.updateAAD(keyName.getBytes(StandardCharsets.UTF_8));
+    byte[] encrypted = cipher.doFinal(value.getBytes(StandardCharsets.UTF_8));
     return encode(encrypted, iv, keyName);
   }
 
   /**
-   * decrypt a value using key in keyFile
+   * decrypt a value (AES/GCM) using key in keyFile
    * @throws GeneralSecurityException
    * @throws IOException
    */
@@ -176,14 +179,17 @@ public class EncryptionUtils
     byte[][] decoded = decode(message);
     byte[] toDecrypt = decoded[0];
     byte[] usingIv = decoded[1];
-    String keyName = new String(decoded[2]);
+    String keyName = new String(decoded[2], StandardCharsets.UTF_8);
 
     SecretKeySpec sks = getSecretKeySpec(secretKeys, keyName);
-    Cipher cipher = Cipher.getInstance(CRYPTO);
+    if(sks == null)
+      throw new GeneralSecurityException("unknown encryption key " + keyName)
 
-    cipher.init(Cipher.DECRYPT_MODE, sks, new IvParameterSpec(usingIv), RANDOM);
+    Cipher cipher = Cipher.getInstance(CRYPTO);
+    cipher.init(Cipher.DECRYPT_MODE, sks, new GCMParameterSpec(GCM_TAG_SIZE, usingIv));
+    cipher.updateAAD(decoded[2]);
     byte[] decrypted = cipher.doFinal(toDecrypt);
-    return new String(decrypted);
+    return new String(decrypted, StandardCharsets.UTF_8);
   }
 
   /**
@@ -267,8 +273,7 @@ public class EncryptionUtils
    */
   public static boolean isEncrypted(String encrypted)
   {
-    int startIndex = encrypted.indexOf(ENCRYPTEDPREFIX);
-    return (startIndex > -1);
+    return encrypted.indexOf(ENCRYPTEDPREFIX) > -1;
   }
 
   public static String encryptionKeyName(String encrypted)
@@ -299,7 +304,7 @@ public class EncryptionUtils
     builder.append(",");
     builder.append(encodeToBase64(iv));
     builder.append(",");
-    builder.append(encodeToBase64(keyName.getBytes()));
+    builder.append(encodeToBase64(keyName.getBytes(StandardCharsets.UTF_8)));
     builder.append(ENCRYPTEDSUFFIX);
     return builder.toString();
   }
@@ -325,13 +330,6 @@ public class EncryptionUtils
     } else {
       throw new IOException("Input not correctly encoded, missing ENCRYPTEDPREFIX '" + ENCRYPTEDPREFIX + "'");
     }
-  }
-
-  private static byte[] generateIV(Cipher cipher)
-  {
-    byte [] ivBytes = new byte[cipher.getBlockSize()];
-    RANDOM.nextBytes(ivBytes);
-    return ivBytes;
   }
 
   private static String encodeToBase64(byte[] b)

@@ -29,16 +29,44 @@ import org.linkedin.groovy.util.io.fs.FileSystem
 import javax.crypto.Cipher
 import javax.crypto.CipherInputStream
 import javax.crypto.CipherOutputStream
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
+import java.security.SecureRandom
 import java.nio.file.Path
 
 /**
  * @author yan@pongasoft.com */
 public class GluGroovyIOUtils extends GroovyIOUtils
 {
+  /**
+   * Format of the encrypted streams: magic (<code>GLUAESGCM1</code>), salt (16 bytes), iv (12 bytes)
+   * then the content encrypted with AES-256-GCM, the key being derived from the password with
+   * PBKDF2-HMAC-SHA256 (600000 iterations).
+   */
+  private static final byte[] ENCRYPTED_STREAM_MAGIC = 'GLUAESGCM1'.getBytes('US-ASCII')
+  private static final int ENCRYPTED_STREAM_SALT_SIZE = 16
+  private static final int ENCRYPTED_STREAM_IV_SIZE = 12
+  private static final int ENCRYPTED_STREAM_TAG_SIZE = 128
+  private static final int ENCRYPTED_STREAM_KDF_ITERATIONS = 600_000
+  private static final SecureRandom RANDOM = new SecureRandom()
+
   static InputStream decryptStream(String password, InputStream inputStream)
   {
-    new CipherInputStream(inputStream, computeCipher(password, Cipher.DECRYPT_MODE))
+    byte[] header = inputStream.readNBytes(ENCRYPTED_STREAM_MAGIC.length +
+                                           ENCRYPTED_STREAM_SALT_SIZE +
+                                           ENCRYPTED_STREAM_IV_SIZE)
+    if(header.length != ENCRYPTED_STREAM_MAGIC.length + ENCRYPTED_STREAM_SALT_SIZE + ENCRYPTED_STREAM_IV_SIZE ||
+       !Arrays.equals(Arrays.copyOfRange(header, 0, ENCRYPTED_STREAM_MAGIC.length), ENCRYPTED_STREAM_MAGIC))
+      throw new IOException("not an encrypted stream (expecting AES-256-GCM)")
+
+    int offset = ENCRYPTED_STREAM_MAGIC.length
+    byte[] salt = Arrays.copyOfRange(header, offset, offset + ENCRYPTED_STREAM_SALT_SIZE)
+    offset += ENCRYPTED_STREAM_SALT_SIZE
+    byte[] iv = Arrays.copyOfRange(header, offset, offset + ENCRYPTED_STREAM_IV_SIZE)
+
+    new CipherInputStream(inputStream, computeCipher(password, salt, iv, Cipher.DECRYPT_MODE))
   }
 
   static def withStreamToDecrypt(String password, InputStream inputStream, Closure closure)
@@ -48,7 +76,15 @@ public class GluGroovyIOUtils extends GroovyIOUtils
 
   static OutputStream encryptStream(String password, OutputStream outputStream)
   {
-    new CipherOutputStream(outputStream, computeCipher(password, Cipher.ENCRYPT_MODE))
+    byte[] salt = new byte[ENCRYPTED_STREAM_SALT_SIZE]
+    RANDOM.nextBytes(salt)
+    byte[] iv = new byte[ENCRYPTED_STREAM_IV_SIZE]
+    RANDOM.nextBytes(iv)
+    def cipher = computeCipher(password, salt, iv, Cipher.ENCRYPT_MODE)
+    outputStream.write(ENCRYPTED_STREAM_MAGIC)
+    outputStream.write(salt)
+    outputStream.write(iv)
+    new CipherOutputStream(outputStream, cipher)
   }
 
   static def withStreamToEncrypt(String password, OutputStream outputStream, Closure closure)
@@ -89,12 +125,22 @@ public class GluGroovyIOUtils extends GroovyIOUtils
   }
 
 
-  private static Cipher computeCipher(String password, int mode)
+  private static Cipher computeCipher(String password, byte[] salt, byte[] iv, int mode)
   {
-    SecretKeySpec key = new SecretKeySpec(password.getBytes("UTF-8"), "Blowfish")
-    Cipher cipher = Cipher.getInstance("Blowfish")
-    cipher.init(mode, key)
-    return cipher
+    def spec = new PBEKeySpec(password.toCharArray(), salt, ENCRYPTED_STREAM_KDF_ITERATIONS, 256)
+    try
+    {
+      def keyBytes = SecretKeyFactory.getInstance('PBKDF2WithHmacSHA256').generateSecret(spec).encoded
+      SecretKeySpec key = new SecretKeySpec(keyBytes, 'AES')
+      Cipher cipher = Cipher.getInstance('AES/GCM/NoPadding')
+      cipher.init(mode, key, new GCMParameterSpec(ENCRYPTED_STREAM_TAG_SIZE, iv))
+      cipher.updateAAD(ENCRYPTED_STREAM_MAGIC)
+      return cipher
+    }
+    finally
+    {
+      spec.clearPassword()
+    }
   }
 
   /**

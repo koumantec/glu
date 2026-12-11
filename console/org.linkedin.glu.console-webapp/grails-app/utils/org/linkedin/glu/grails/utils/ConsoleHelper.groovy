@@ -21,7 +21,6 @@ import jakarta.servlet.http.Cookie
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.linkedin.util.codec.Codec
-import org.linkedin.util.codec.Base64Codec
 import org.linkedin.util.codec.CodecUtils
 import org.linkedin.groovy.util.json.JsonUtils
 import org.linkedin.util.clock.Timespan
@@ -40,11 +39,11 @@ class ConsoleHelper
   public static final String MODULE = ConsoleHelper.class.getName();
   public static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MODULE);
 
-  public static final OneWayCodec SHA1 =
-    OneWayMessageDigestCodec.createSHA1Instance('', HexaCodec.INSTANCE)
+  public static final OneWayCodec SHA256 =
+    OneWayMessageDigestCodec.createSHA256Instance(HexaCodec.INSTANCE)
 
   // we use a codec because somehow the decoding of the cookies when json format is not working :(
-  public final static Codec COOKIE_CODEC = new Base64Codec('console')
+  public final static Codec COOKIE_CODEC = new CookieCodec()
 
   /**
    * Locates a value in the request. Precendence order is params first, then cookie
@@ -297,14 +296,14 @@ class ConsoleHelper
    * Computes the checksum of a string
    *
    * @param s <code>null</code> is ok
-   * @return (sha1 of the string as a hexadecimal string)
+   * @return (sha-256 of the string as a hexadecimal string)
    */
   static String computeChecksum(String s)
   {
     if(s == null)
       return null
 
-    CodecUtils.encodeString(SHA1, s)
+    CodecUtils.encodeString(SHA256, s)
   }
 
   /**

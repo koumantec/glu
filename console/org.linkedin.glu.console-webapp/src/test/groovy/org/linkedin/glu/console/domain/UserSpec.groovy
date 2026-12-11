@@ -45,17 +45,37 @@ class UserSpec extends Specification
 
     credentials.password = "abcd"
 
+    assertTrue(credentials.oneWayHashPassword.startsWith('$argon2id$v=19$m=65536,t=3,p=4$'))
     assertTrue(credentials.validatePassword("abcd"))
+    assertFalse(credentials.validatePassword("abce"))
+    assertFalse(credentials.validatePassword(""))
+
+    // same password => different hash (random salt)
+    def other = new DbUserCredentials(username: 'bar', password: "abcd")
+    assertTrue(other.oneWayHashPassword != credentials.oneWayHashPassword)
+
+    // long passwords are not truncated (bcrypt truncates to 72 bytes)
+    def longPassword = 'x' * 100
+    credentials.password = longPassword
+    assertTrue(credentials.validatePassword(longPassword))
+    assertFalse(credentials.validatePassword(longPassword[0..-2] + 'y'))
   }
 
-  private void do_testPasswordBackwardCompatibility()
+  private void do_testOnlyArgon2idIsAccepted()
   {
     def credentials = new DbUserCredentials(username: 'foo')
 
-    credentials.salt = null
-    credentials.oneWayHashPassword = DbUserCredentials.computeOneWayHash("abcd")
+    // glu 5.x formats (SHA-1 with a constant salt, bcrypt) are not accepted anymore
+    credentials.oneWayHashPassword = '0X6jKwsyqFbr9nU0jEqktHP37o9' // SHA-1 of 'admin'
+    assertFalse(credentials.validatePassword('admin'))
+    credentials.oneWayHashPassword = '$2a$12$abcdefghijklmnopqrstuuJ4c6yFZT2ERsDJ5pSNQS/vbSeZcjvDm'
+    assertFalse(credentials.validatePassword('admin'))
 
-    assertTrue(credentials.validatePassword("abcd"))
+    // weakened / malformed argon2 hashes
+    credentials.oneWayHashPassword = '$argon2i$v=19$m=65536,t=3,p=4$c2FsdHNhbHQ$aGFzaA'
+    assertFalse(credentials.validatePassword('admin'))
+    credentials.oneWayHashPassword = '$argon2id$v=19$m=65536,t=3$c2FsdHNhbHQ$aGFzaA'
+    assertFalse(credentials.validatePassword('admin'))
   }
 
   void "testRoleName"()
@@ -76,10 +96,10 @@ class UserSpec extends Specification
     noExceptionThrown()
   }
 
-  void "testPasswordBackwardCompatibility"()
+  void "testOnlyArgon2idIsAccepted"()
   {
     when:
-    do_testPasswordBackwardCompatibility()
+    do_testOnlyArgon2idIsAccepted()
 
     then:
     noExceptionThrown()

@@ -68,7 +68,7 @@ spec.external = [
   groovyXml: "org.apache.groovy:groovy-xml:${spec.versions.groovy}",
   hsqldb: 'org.hsqldb:hsqldb:2.7.4',
   ivy: 'org.apache.ivy:ivy:2.5.3',
-  jbcrypt: 'org.mindrot:jbcrypt:0.4',
+  bouncyCastle: 'org.bouncycastle:bcprov-jdk18on:1.87', // argon2id password hashing
   jacksonCore: 'com.fasterxml.jackson.core:jackson-core:2.22.4',
   jacksonDatabind: 'com.fasterxml.jackson.core:jackson-databind:2.22.4',
   json: 'org.json:json:20260814',

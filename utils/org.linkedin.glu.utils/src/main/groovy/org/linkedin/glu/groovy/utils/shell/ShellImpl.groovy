@@ -1249,13 +1249,25 @@ class ShellImpl implements Shell
   }
 
   /**
-   * Computes the sha1 of a file/resource. Returns it as an hex string (40 chars)
+   * Computes the sha-256 of a file/resource. Returns it as an hex string (64 chars)
    *
-   * @return as an hex string (40 chars)
+   * @return as an hex string (64 chars)
    */
-  String sha1(file)
+  String sha256(file)
   {
-    def md = MessageDigest.getInstance('SHA1')
+    digest(file, 'SHA-256')
+  }
+
+  /**
+   * Computes the digest of a file/resource using the provided algorithm (SHA-2 or SHA-3 only:
+   * MD5 and SHA-1 are rejected). Returns it as an hex string.
+   */
+  String digest(file, String algorithm)
+  {
+    if(!(algorithm?.toUpperCase() ==~ /SHA(-|3-)(224|256|384|512)|SHA-512\/(224|256)/))
+      throw new IllegalArgumentException("unsupported digest algorithm ${algorithm} (use SHA-2 or SHA-3)")
+
+    def md = MessageDigest.getInstance(algorithm)
 
     withInputStream(file) { InputStream stream ->
       stream.eachByte(FILE_BUFFER_SIZE.sizeInBytes as int) { byte[] buf, int bytesRead ->
@@ -1263,7 +1275,7 @@ class ShellImpl implements Shell
       }
     }
 
-    new BigInteger(1, md.digest()).toString(16).padLeft(40, '0')
+    md.digest().encodeHex().toString()
   }
 
   /**

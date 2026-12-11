@@ -33,7 +33,7 @@ public interface KeyStoreMetaModel extends Externable, MetaModel
   URI getUri();
 
   /**
-   * @return the checksum of the key store (obfuscated sha-1)
+   * @return the checksum of the key store (<code>sha256:&lt;hex&gt;</code>)
    */
   String getChecksum();
 

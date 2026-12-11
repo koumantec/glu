@@ -16,9 +16,8 @@
 
 package org.linkedin.glu.agent.rest.client
 
-import org.linkedin.util.codec.Base64Codec
 import org.linkedin.util.codec.OneWayCodec
-import org.linkedin.util.codec.OneWayMessageDigestCodec
+import org.linkedin.util.codec.GluCodecs
 import org.restlet.Client
 import org.restlet.data.Reference
 
@@ -47,6 +46,6 @@ class ConfigurableFactoryImpl implements ConfigurableFactory
 
   private static OneWayCodec defaultCodec()
   {
-    OneWayMessageDigestCodec.createSHA1Instance("gluos1way1", new Base64Codec("gluos1way2"))
+    GluCodecs.remoteConfigCodec()
   }
 }

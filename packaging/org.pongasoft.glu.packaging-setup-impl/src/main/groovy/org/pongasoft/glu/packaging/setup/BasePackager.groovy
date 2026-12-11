@@ -25,7 +25,7 @@ public abstract class BasePackager
 
   boolean dryMode = false
 
-  protected def _sha1s = [:].withDefault { Resource r -> shell.sha1(r) }
+  protected def _sha256s = [:].withDefault { Resource r -> shell.sha256(r) }
 
   /**
    * Make sure the package name ends with the proper version
@@ -100,12 +100,16 @@ ${out.join('\n')}
   {
     Resource linkFolder = link.parentResource
 
-    def (linkSourceRelativePath, sha1) = link.file.readLines()
+    def (linkSourceRelativePath, checksum) = link.file.readLines()
 
     def linkSource = linkFolder.createRelative(linkSourceRelativePath)
 
-    if(sha1 && sha1 != _sha1s[linkSource])
-      throw new IllegalArgumentException("mismatch sha1 for ${linkSource} (expecting ${sha1}, got ${_sha1s[linkSource]})")
+    if(checksum)
+    {
+      def computed = _sha256s[linkSource]
+      if(checksum != computed)
+        throw new IllegalArgumentException("mismatch checksum for ${linkSource} (expecting ${checksum}, got ${computed})")
+    }
 
     String destinationPath =
       inputPackage.file.toPath().relativize(linkFolder.file.toPath()).toString()
