@@ -22,14 +22,14 @@ import org.linkedin.glu.agent.server.IZKClientFactory
 import org.restlet.data.Status
 import org.linkedin.groovy.util.io.fs.FileSystemImpl
 import org.linkedin.util.clock.Timespan
-import org.linkedin.util.codec.Codec
 import org.linkedin.util.lifecycle.Configurable
 import org.linkedin.util.lifecycle.CannotConfigureException
 import org.linkedin.groovy.util.concurrent.GroovyConcurrentUtils
 import org.linkedin.util.clock.Clock
 import org.linkedin.glu.agent.rest.client.ConfigurableFactoryImpl
 import org.linkedin.glu.agent.rest.client.ConfigurableFactory
-import org.linkedin.util.codec.Base64Codec
+import org.linkedin.util.codec.HexaCodec
+import org.linkedin.util.codec.HmacCodec
 import org.linkedin.util.codec.GluCodecs
 import org.linkedin.util.codec.OneWayCodec
 import org.linkedin.util.clock.SystemClock
@@ -128,7 +128,7 @@ class TestIZKClientFactory extends GroovyTestCase
     p['glu.agent.rest.nonSecure.port'] = '9998'
     p['glu.agent.zkProperties'] = zkPropertiesFile.canonicalPath
 
-    Codec codec = new Base64Codec('abc')
+    OneWayCodec codec = HmacCodec.createHmacSHA256Instance('abc', HexaCodec.INSTANCE)
     ConfigurableFactory cf = new ConfigurableFactoryImpl(port: 9998,
                                                          codec: codec,
                                                          restClientFactory: RestClientFactoryImpl.create([sslEnabled: false]))
@@ -175,9 +175,9 @@ class TestIZKClientFactory extends GroovyTestCase
   }
 
   /**
-   * The agent accepts the HMAC-SHA256 checksum and the legacy (glu 5.x) one
+   * The agent accepts the configuration sent with the glu codec (HMAC-SHA256)
    */
-  void testRestZooKeeperChecksums()
+  void testRestZooKeeperGluCodec()
   {
     def zkPropertiesFile = fs.root.'zk.properties'.file
 
@@ -187,8 +187,7 @@ class TestIZKClientFactory extends GroovyTestCase
     p['glu.agent.rest.nonSecure.port'] = '9998'
     p['glu.agent.zkProperties'] = zkPropertiesFile.canonicalPath
 
-    // current console (HMAC-SHA256) and glu 5.x console (SHA-1) must both be accepted
-    [GluCodecs.remoteConfigCodec(), GluCodecs.legacyRemoteConfigCodec()].each { consoleCodec ->
+    [GluCodecs.remoteConfigCodec()].each { consoleCodec ->
       zkPropertiesFile.delete()
       OneWayCodec codec = consoleCodec
       ConfigurableFactory cf = new ConfigurableFactoryImpl(port: 9998,
@@ -217,8 +216,7 @@ class TestIZKClientFactory extends GroovyTestCase
 
       def thread2 = Thread.start {
         def factory = new IZKClientFactory(config: p,
-                                           codec: GluCodecs.remoteConfigCodec(),
-                                           legacyCodec: GluCodecs.legacyRemoteConfigCodec())
+                                           codec: GluCodecs.remoteConfigCodec())
         client = factory.create()
       }
 
@@ -251,7 +249,7 @@ class TestIZKClientFactory extends GroovyTestCase
     p['glu.agent.rest.nonSecure.port'] = '9998'
     p['glu.agent.zkProperties'] = zkPropertiesFile.canonicalPath
 
-    Codec codec = new Base64Codec('abc')
+    OneWayCodec codec = HmacCodec.createHmacSHA256Instance('abc', HexaCodec.INSTANCE)
     ConfigurableFactory cf = new ConfigurableFactoryImpl(port: 9998, codec: codec)
 
     def thread1 = Thread.start {
@@ -279,7 +277,7 @@ class TestIZKClientFactory extends GroovyTestCase
     // providing a different crccodec on purpose so that the checksum mismatches!
     def thread2 = Thread.start {
       def factory = new IZKClientFactory(config: p,
-                                         codec: new Base64Codec('def'))
+                                         codec: HmacCodec.createHmacSHA256Instance('def', HexaCodec.INSTANCE))
       try
       {
         client = factory.create()

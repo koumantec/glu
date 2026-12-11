@@ -331,79 +331,64 @@ plans, modèle, audit, commandes, admin), chargement du modèle `hello-world` pa
 ## Cryptographie : algorithmes modernisés
 
 Tous les usages de la cryptographie ont été passés en revue (agent, console, orchestration,
-packaging, scripts, configurations). Les algorithmes faibles ne sont plus utilisés pour produire
-de nouvelles valeurs. Ils ne restent que là où il faut **relire** des données produites par
-glu 5.x (lecture seule, marquées `@Deprecated` / `legacy`), pour qu'une installation existante
-continue de fonctionner pendant la migration.
+packaging, scripts, configurations). Les algorithmes faibles ont été **supprimés**, y compris
+en lecture : glu 6.x part d'une installation neuve et ne reprend aucune donnée, aucun format
+ni aucune connexion de glu 5.x. Une valeur dans un ancien format est refusée (erreur explicite),
+jamais relue.
 
-| Usage | Avant | Après | Données existantes |
+| Usage | Avant | Après | Ancien format |
 |---|---|---|---|
-| Mots de passe des utilisateurs de la console (`DbUserCredentials`) | bcrypt (coût 12, mot de passe tronqué à 72 octets) ou SHA-1 + sel constant | **Argon2id** (RFC 9106 : 64 Mio, t=3, p=4, sel aléatoire 16 octets), format PHC `$argon2id$v=19$...` (BouncyCastle) | anciens hachages acceptés, recalculés en Argon2id à la première connexion réussie |
-| Secrets chiffrés de la console (`EncryptionUtils`, `Encrypted-...(...)`) | AES-128-CBC (non authentifié) | **AES-256-GCM** (IV 96 bits aléatoire, tag 128 bits, nom de clé authentifié) | `Encrypted-AES/CBC/PKCS5Padding(...)` toujours déchiffré |
-| Keystore des clés de chiffrement (`console.secretkeystore`) | JCEKS, clés AES 128 bits | **PKCS12**, nouvelles clés AES 256 bits | type du keystore détecté automatiquement (JCEKS / JKS / PKCS12) |
-| Flux chiffrés (`GluGroovyIOUtils.encryptStream`) | Blowfish/ECB, mot de passe utilisé tel quel comme clé | **AES-256-GCM**, clé dérivée par PBKDF2-HMAC-SHA256 (600 000 itérations, sel aléatoire) | pas de reprise (aucune donnée persistée par glu dans ce format) |
-| Mots de passe dans les fichiers de configuration (keystores, `*Password`) | base64 « mélangé » (simple brouillage, graine SHA-1) | **AES-256-GCM** (`{AES256-GCM}...`), clé dérivée par PBKDF2-HMAC-SHA256 | valeurs sans préfixe toujours décodées (avertissement dans le log de l'agent) |
-| Checksums des keystores / truststores (`keystoreChecksum`...) | SHA-1 salé, base64 mélangé | **SHA-256** (`sha256:<hex>`) | anciens checksums toujours vérifiés (avertissement) |
-| Authentification de la configuration envoyée à l'agent (`/config`) | SHA-1(clé ‖ message) | **HMAC-SHA256** (`hmac-sha256:<hex>`) | l'agent accepte encore l'ancien format (console 5.x) |
-| Identifiant d'un modèle de système (`systemId`), ETag du modèle, checksum des packages | SHA-1 | **SHA-256** (64 caractères hexa) | voir ci-dessous |
-| Liens `.lnk` du packaging, clé de cache des scripts de l'agent | SHA-1 | **SHA-256** | `.lnk` à 40 caractères (SHA-1) encore vérifiés |
-| `shell.sha1(file)` (API des scripts glu) | SHA-1 | conservé mais `@Deprecated` : utiliser `shell.sha256(file)` ou `shell.digest(file, 'SHA3-256')` | — |
-| Keystores générés par l'outil de setup et clés de dev (`dev-keys`) | JKS, RSA 2048, SHA1withRSA | **PKCS12**, **RSA 3072**, **SHA384withRSA** | les keystores JKS existants restent lisibles |
+| Mots de passe des utilisateurs de la console (`DbUserCredentials`) | bcrypt (coût 12, mot de passe tronqué à 72 octets) ou SHA-1 + sel constant | **Argon2id** (RFC 9106 : 64 Mio, t=3, p=4, sel aléatoire 16 octets), format PHC `$argon2id$v=19$...` (BouncyCastle) | refusé (connexion impossible) ; colonne `salt` supprimée |
+| Secrets chiffrés de la console (`EncryptionUtils`, `Encrypted-...(...)`) | AES-128-CBC (non authentifié) | **AES-256-GCM** (IV 96 bits aléatoire, tag 128 bits, nom de clé authentifié) | `Encrypted-AES/CBC/PKCS5Padding(...)` n'est plus reconnu |
+| Keystore des clés de chiffrement (`console.secretkeystore`) | JCEKS, clés AES 128 bits | **PKCS12**, clés AES 256 bits | JKS / JCEKS refusés |
+| Flux chiffrés (`GluGroovyIOUtils.encryptStream`) | Blowfish/ECB, mot de passe utilisé tel quel comme clé | **AES-256-GCM**, clé dérivée par PBKDF2-HMAC-SHA256 (600 000 itérations, sel aléatoire) | refusé |
+| Mots de passe dans les fichiers de configuration (keystores, `*Password`) | base64 « mélangé » (simple brouillage, graine SHA-1) | **AES-256-GCM** (`{AES256-GCM}...`), clé dérivée par PBKDF2-HMAC-SHA256 | valeur sans préfixe refusée |
+| Checksums des keystores / truststores (`keystoreChecksum`...) | SHA-1 salé, base64 mélangé | **SHA-256** (`sha256:<hex>`) | refusé (`wrong checksum`) |
+| Authentification de la configuration envoyée à l'agent (`/config`) | SHA-1(clé ‖ message) | **HMAC-SHA256** (`hmac-sha256:<hex>`) | refusé : une console 5.x ne peut pas piloter un agent 6.x |
+| Identifiant d'un modèle de système (`systemId`), ETag du modèle, checksum des packages | SHA-1 | **SHA-256** (64 caractères hexa) | — |
+| Liens `.lnk` du packaging, clé de cache des scripts de l'agent | SHA-1 | **SHA-256** | `.lnk` SHA-1 refusés |
+| `shell.sha1(file)` (API des scripts glu) | SHA-1 | **supprimé** : `shell.sha256(file)` ou `shell.digest(file, 'SHA3-256')`. `digest` n'accepte que SHA-2 / SHA-3 (MD5, SHA-1 refusés) | — |
+| Keystores générés par l'outil de setup et clés de dev (`dev-keys`) | JKS, RSA 2048, SHA1withRSA | **PKCS12**, **RSA 3072**, **SHA384withRSA** | JKS / JCEKS refusés (agent, console, client HTTPS) |
 | Mots de passe des keystores dérivés du mot de passe maître (setup) | SHA-1(maître ‖ nom) | **HMAC-SHA256**(maître, nom) | — |
-| TLS agent ↔ console | tout sauf SSLv2Hello/SSLv3 | **TLS 1.3 et TLS 1.2 uniquement** (serveur de l'agent et client de la console) | — |
+| TLS agent ↔ console | tout sauf SSLv2Hello/SSLv3, configurable | **TLS 1.3 et TLS 1.2 uniquement**, non configurable (serveur de l'agent et client de la console) | — |
 
 Hors du code glu, Java 25 désactive déjà par défaut TLS 1.0/1.1, les suites RC4/3DES/DES et
 les certificats signés en MD5 (`jdk.tls.disabledAlgorithms`, `jdk.certpath.disabledAlgorithms`).
 
-### Ce qu'il faut faire lors de la mise à jour
+### Ce qu'il faut faire (installation neuve)
 
-1. **Rien n'est bloquant** : une installation 5.x démarre telle quelle (anciens mots de passe
-   chiffrés, checksums, keystores JKS/JCEKS, secrets `Encrypted-AES/CBC...` et hachages des
-   mots de passe sont relus). Les avertissements `legacy` dans les logs indiquent ce qui reste
-   à migrer.
-2. **Mots de passe des utilisateurs** : migration automatique à la connexion. Les comptes qui ne
-   se connectent jamais gardent leur ancien hachage : un administrateur peut leur
-   réinitialiser le mot de passe (`/user/resetPassword`). Une requête SQL permet de les repérer :
-   `select username from db_user_credentials where one_way_hash_password not like '$argon2id$%'`.
-3. **Fichiers de configuration** (agent `glu.agent.*Password`, console `console.*Password`,
-   checksums) : régénérer la configuration avec l'outil de setup (`setup.sh -K` puis `-D`) ou
-   remplacer les valeurs à la main :
+Rien n'est repris de glu 5.x : il faut partir de zéro.
+
+1. **Clés et configuration** : les régénérer avec l'outil de setup (`setup.sh -K` pour les
+   keystores PKCS12, puis `setup.sh -D` pour les distributions). Pour une valeur écrite à la main :
    - mot de passe : `./bin/password-manager.sh -e` (dans l'agent) affiche la valeur
-     `{AES256-GCM}...` à mettre dans la configuration ;
+     `{AES256-GCM}...` ;
    - checksum : `./bin/password-manager.sh -c <keystore>` affiche `sha256:<hex>`.
-   Une console 6.x pilote des agents 5.x et inversement pendant la transition (l'agent accepte
-   les deux formats de checksum de `/config`).
-4. **Keystores JKS / JCEKS** : ils restent utilisables. Pour les convertir en PKCS12 (keytool
-   les signale comme « proprietary format ») :
-   ```bash
-   keytool -importkeystore -srckeystore agent.keystore -destkeystore agent.p12 -deststoretype PKCS12
-   ```
    Avec PKCS12, le mot de passe de la clé est celui du keystore : mettre la même valeur dans
-   `keyPassword` et `keystorePassword`. Recalculer ensuite le checksum (`-c` ci-dessus).
-   Les certificats générés par glu 5.x sont signés en SHA1withRSA avec une clé RSA 2048 :
-   les régénérer (`setup.sh -K`) est recommandé.
-5. **Secrets chiffrés de la console** : les valeurs `Encrypted-AES/CBC/PKCS5Padding(...)` sont
-   toujours déchiffrées. Pour profiter du chiffrement authentifié, les rechiffrer depuis la page
-   « Encryption » de la console : elles deviennent `Encrypted-AES/GCM/NoPadding(...)`. Les
-   nouvelles clés créées depuis cette page font 256 bits.
-6. **Identifiants des modèles (`systemId`)** : les modèles déjà en base gardent leur identifiant
-   SHA-1 (40 caractères). Le prochain chargement d'un modèle produit un identifiant SHA-256
-   (64 caractères), même si son contenu n'a pas changé : une nouvelle version du modèle apparaît
-   donc une fois dans l'historique. Les scripts externes qui supposent 40 caractères doivent
-   être adaptés. La colonne `system_id` (255 caractères) n'a pas besoin de changer.
+   `keyPassword` et `keystorePassword`.
+2. **Base de la console** : partir d'une base vide. Les utilisateurs sont recréés (le compte
+   `admin` initial est créé au démarrage) ; un ancien hachage SHA-1 ou bcrypt ne permet pas de
+   se connecter.
+3. **Secrets chiffrés de la console** : recréer les clés depuis la page « Encryption »
+   (256 bits) et rechiffrer les secrets : seuls les `Encrypted-AES/GCM/NoPadding(...)` sont
+   reconnus.
+4. **Versions** : agents et consoles doivent tous être en 6.x (format de `/config`, TLS).
+5. **Scripts glu** : remplacer `shell.sha1(...)` par `shell.sha256(...)`. Les scripts externes
+   qui supposent un `systemId` de 40 caractères doivent passer à 64.
 
 ### Vérifications effectuées (cryptographie)
 
 - `./gradlew test` : tous les tests passent, sauf les 2 tests connus qui échouent seulement en
-  root (`TestFileSystem.testSafeOverwrite`, `TestShell.testRecurse`). Tests ajoutés : HMAC
-  (vecteur RFC 4231), checksums, `ObfuscatedPasswordCodec` (y compris l'ancienne valeur de dev
-  `nacEn92x8-1`), AES-GCM (refus d'une valeur altérée), relecture d'un keystore JCEKS et d'une
-  valeur AES-CBC, Argon2id + anciens hachages SHA-1 et bcrypt, `/config` accepté avec les deux
-  formats de checksum. `integrationTest` de la console : OK.
+  root (`TestFileSystem.testSafeOverwrite`, `TestShell.testRecurse`). Tests : HMAC (vecteur
+  RFC 4231), checksums (refus d'un checksum sans `sha256:`), `ObfuscatedPasswordCodec` (refus
+  de l'ancienne valeur de dev `nacEn92x8-1`), AES-GCM (refus d'une valeur altérée et d'une
+  valeur AES-CBC), refus des keystores JKS et JCEKS, Argon2id (refus des hachages SHA-1,
+  bcrypt et `argon2i`), `shell.digest` (refus de MD5 / SHA-1). `integrationTest` de la
+  console : OK.
 - `tutorial.sh` : l'agent n'accepte que TLS 1.3 / 1.2 (`openssl s_client` : TLSv1.3
   `TLS_AES_256_GCM_SHA384`, clé RSA 3072), modèle `hello-world` chargé (identifiant SHA-256),
-  plan `deploy` exécuté, delta `ACCURATE`. Le hachage du compte `admin` remplacé à la main par
-  un ancien hachage SHA-1 : la connexion fonctionne et le hachage est réécrit en Argon2id en base.
+  plan `deploy` exécuté, delta `ACCURATE`. Connexion `admin` OK ; avec un ancien hachage SHA-1
+  mis à la main en base, la connexion est refusée (401).
 - Correction au passage : `DbUserCredentials.setPassword` affectait les champs directement, ce
   que le suivi des modifications de GORM 8 ne voit pas : le changement de mot de passe d'un
   utilisateur existant n'était pas enregistré. Les setters sont maintenant appelés.
@@ -414,10 +399,9 @@ les certificats signés en MD5 (`jdk.tls.disabledAlgorithms`, `jdk.certpath.disa
   (`gluos2way`, dans le code) : c'est du brouillage qui évite de laisser les mots de passe en
   clair, pas une protection contre quelqu'un qui peut lire la configuration. Protéger ces
   fichiers par les droits du système reste nécessaire.
-- Les valeurs `legacy` (SHA-1, AES-CBC, base64 mélangé, bcrypt) seront supprimées dans une
-  version future, une fois les installations migrées.
 - Clés de dev (`dev-keys`, utilisées par les tests et `tutorial.sh`) : régénérées en PKCS12,
   mot de passe `linkedin` pour les keystores et les clés (voir `dev-keys/key_generation.txt`).
+  `JksToPem.groovy` est renommé `KeyStoreToPem.groovy`.
 
 ## Points d'attention
 

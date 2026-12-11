@@ -40,11 +40,6 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Note that when the default (public) passphrase is used, this is obfuscation (it keeps the
  * passwords out of sight), not a protection against someone who can read the configuration.</p>
- *
- * <p>Values without the <code>{AES256-GCM}</code> prefix are legacy values (glu &lt;= 5.x,
- * scrambled base64 obtained with {@link Base64Codec}) and are still decoded (read only) so that
- * existing configurations keep working. {@link #encode(byte[])} always produces the new format.</p>
- *
  */
 public class ObfuscatedPasswordCodec implements Codec
 {
@@ -67,25 +62,10 @@ public class ObfuscatedPasswordCodec implements Codec
   public static final ObfuscatedPasswordCodec DEFAULT = new ObfuscatedPasswordCodec(DEFAULT_PASSPHRASE);
 
   private final SecretKey _key;
-  private final Codec _legacyCodec;
 
   public ObfuscatedPasswordCodec(String passphrase)
   {
-    this(passphrase, new Base64Codec(passphrase));
-  }
-
-  /**
-   * @param legacyCodec codec used to decode legacy values (<code>null</code> to reject them)
-   */
-  public ObfuscatedPasswordCodec(String passphrase, Codec legacyCodec)
-  {
     _key = KEYS.computeIfAbsent(passphrase, ObfuscatedPasswordCodec::deriveKey);
-    _legacyCodec = legacyCodec;
-  }
-
-  public static boolean isLegacy(String value)
-  {
-    return value == null || !value.startsWith(PREFIX);
   }
 
   @Override
@@ -114,12 +94,8 @@ public class ObfuscatedPasswordCodec implements Codec
     if(s == null)
       throw new CannotDecodeException("null value");
 
-    if(isLegacy(s))
-    {
-      if(_legacyCodec == null)
-        throw new CannotDecodeException("legacy (non " + PREFIX + ") values are not accepted");
-      return _legacyCodec.decode(s);
-    }
+    if(!s.startsWith(PREFIX))
+      throw new CannotDecodeException("not an encrypted password (expecting " + PREFIX + "...)");
 
     try
     {

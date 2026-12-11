@@ -136,23 +136,6 @@ public class OneWayMessageDigestCodec implements OneWayCodec
   }
 
   /**
-   * Convenient call which create an instance based on the SHA-1 algorithm.
-   *
-   * @deprecated SHA-1 is broken (collisions): only use it to verify values computed by
-   * glu &lt;= 5.x. Use {@link #createSHA256Instance(OneWayCodec)} (digest) or
-   * {@link HmacCodec} (keyed digest) instead.
-   * @param password the password to use for SHA-1
-   * @param codec the codec to do the <code>byte</code> to <code>String</code>
-   * encoding
-   * @return the codec */
-  @Deprecated
-  public static OneWayMessageDigestCodec createLegacySHA1Instance(String password,
-                                                                  OneWayCodec codec)
-  {
-    return createWellKnownInstance("SHA-1", password, codec);
-  }
-
-  /**
    * This creates a well known instance.. the difference with the constructor
    * is that all exceptions are caught and rethrown as RuntimeExcpetion
    * because they should not happen.

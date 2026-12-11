@@ -135,16 +135,16 @@ public class SystemServiceImpl implements SystemService
     if(newSystemModel.filters)
       throw new IllegalStateException("cannot save a filtered model!")
 
-    String newSystemModelSha1 = systemModelRenderer.computeSystemId(newSystemModel)
+    String newSystemModelId = systemModelRenderer.computeSystemId(newSystemModel)
 
     if(!newSystemModel.id)
-      newSystemModel.id = newSystemModelSha1
+      newSystemModel.id = newSystemModelId
 
     SystemModel currentSystemModel = systemStorage.findCurrentByFabric(newSystemModel.fabric)
 
     // when the new system and the current system match, there is no reason to
     // change it
-    if(newSystemModelSha1 == systemModelRenderer.computeSystemId(currentSystemModel))
+    if(newSystemModelId == systemModelRenderer.computeSystemId(currentSystemModel))
     {
       return false
     }
@@ -153,7 +153,7 @@ public class SystemServiceImpl implements SystemService
 
     if(previousSystemModel)
     {
-      if(newSystemModelSha1 != systemModelRenderer.computeSystemId(previousSystemModel))
+      if(newSystemModelId != systemModelRenderer.computeSystemId(previousSystemModel))
       {
         throw new IllegalArgumentException("same id ${newSystemModel.id} but different content!")
       }

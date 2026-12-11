@@ -26,6 +26,7 @@ import org.linkedin.util.codec.Checksums
 import org.linkedin.util.codec.GluCodecs
 import org.linkedin.util.codec.HmacCodec
 import org.linkedin.util.codec.ObfuscatedPasswordCodec
+import org.linkedin.util.security.KeyStores
 import org.linkedin.util.io.resource.Resource
 import org.pongasoft.glu.provisioner.core.metamodel.KeyStoreMetaModel
 import org.pongasoft.glu.provisioner.core.metamodel.KeysMetaModel
@@ -56,10 +57,10 @@ public class KeysGenerator
   boolean generateRelativeKeyStoreUri = false
 
   /**
-   * PKCS12 keystores (JKS is a legacy proprietary format). Note that with PKCS12 the key password
-   * is the store password (keytool ignores a different <code>-keypass</code>).
+   * PKCS12 keystores only. Note that with PKCS12 the key password is the store password (keytool
+   * ignores a different <code>-keypass</code>).
    */
-  String storeType = 'PKCS12'
+  static final String storeType = KeyStores.TYPE
 
   def opts =
     [

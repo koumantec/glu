@@ -809,23 +809,13 @@ interface Shell
   String sha256(file)
 
   /**
-   * Computes the digest of a file/resource using the provided algorithm (any
-   * <code>java.security.MessageDigest</code> algorithm supported by the jvm: <code>SHA-256</code>,
-   * <code>SHA-512</code>, <code>SHA3-256</code>...). Returns it as an hex string.
+   * Computes the digest of a file/resource using the provided algorithm (SHA-2: <code>SHA-256</code>,
+   * <code>SHA-384</code>, <code>SHA-512</code>... or SHA-3: <code>SHA3-256</code>...). Weak
+   * algorithms (MD5, SHA-1) are rejected. Returns it as an hex string.
    *
    * @return as an hex string (2 chars per byte of digest)
    */
   String digest(file, String algorithm)
-
-  /**
-   * Computes the sha1 of a file/resource. Returns it as an hex string (40 chars)
-   *
-   * @deprecated SHA-1 is broken (collisions): use {@link #sha256(Object)} instead. Only kept for
-   *             backward compatibility with existing glu scripts.
-   * @return as an hex string (40 chars)
-   */
-  @Deprecated
-  String sha1(file)
 
   /**
    * Runs the closure in a protected block that will not throw an exception but will return

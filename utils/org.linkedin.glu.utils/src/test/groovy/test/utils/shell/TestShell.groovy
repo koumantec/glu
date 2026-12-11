@@ -740,14 +740,6 @@ out << "done copy...\${token2}"
     }
   }
 
-  void testSha1()
-  {
-    ShellImpl.createTempShell { Shell shell ->
-      assertEquals('03cfd743661f07975fa2f1220c5194cbaff48451',
-                   shell.sha1(shell.saveContent('/foo.txt', 'abc\n')))
-    }
-  }
-
   void testSha256()
   {
     ShellImpl.createTempShell { Shell shell ->
@@ -756,6 +748,12 @@ out << "done copy...\${token2}"
                    shell.sha256(foo))
       assertEquals('855e77bb9d8fc068ca812a39d07bad50dc012d7f07c346d7e56a4f25075e4070',
                    shell.digest(foo, 'SHA3-256'))
+      assertEquals(128, shell.digest(foo, 'SHA-512').size())
+
+      // weak algorithms are rejected
+      ['MD5', 'SHA-1', 'SHA1', 'SHA', 'MD2'].each { algo ->
+        shouldFail(IllegalArgumentException) { shell.digest(foo, algo) }
+      }
     }
   }
 

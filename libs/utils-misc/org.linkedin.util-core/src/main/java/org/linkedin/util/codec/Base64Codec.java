@@ -16,7 +16,6 @@
 
 package org.linkedin.util.codec;
 
-import java.util.Random;
 
 /**
  * This class will encode/decode array of bytes into ASCII charcters. It is
@@ -34,7 +33,7 @@ public class Base64Codec implements Codec
   
   /**
    * The array for fast lookup for the radix */
-  private char[] _radix = 
+  private final char[] _radix = 
   {
     '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd',
     'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's',
@@ -58,21 +57,6 @@ public class Base64Codec implements Codec
   public Base64Codec()
   {
     init();
-  }
-
-  /**
-   * Constructor. Shuffles the radix with the provided random object */
-  public Base64Codec(Random rnd)
-  {
-    shuffle(_radix, rnd);
-    init();
-  }
-
-  /**
-   * Constructor. Shuffles the radix with the random object created from the provided password */
-  public Base64Codec(String password)
-  {
-    this(CodecUtils.createRandom(password));
   }
 
   /**
@@ -275,25 +259,6 @@ public class Base64Codec implements Codec
     }
 
     return res;
-  }  
-
-  /**
-   * Shuffles the array using the random generator provided 
-   *
-   * @param array the array to shuffle
-   * @param random the random number generator
-   * @return the shuffled array */
-  public static char[] shuffle(char[] array, Random random)
-  {
-    for(int i = array.length - 1; i > 2; --i)
-    {
-      int idx = random.nextInt(i);
-      char tmp = array[idx];
-      array[idx] = array[i];
-      array[i] = tmp;
-    }
-     
-    return array;
   }  
 
   /**

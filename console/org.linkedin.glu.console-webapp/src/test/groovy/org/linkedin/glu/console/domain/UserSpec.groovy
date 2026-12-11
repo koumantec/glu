@@ -46,8 +46,6 @@ class UserSpec extends Specification
     credentials.password = "abcd"
 
     assertTrue(credentials.oneWayHashPassword.startsWith('$argon2id$v=19$m=65536,t=3,p=4$'))
-    assertNull(credentials.salt)
-    assertFalse(credentials.needsRehash())
     assertTrue(credentials.validatePassword("abcd"))
     assertFalse(credentials.validatePassword("abce"))
     assertFalse(credentials.validatePassword(""))
@@ -63,31 +61,21 @@ class UserSpec extends Specification
     assertFalse(credentials.validatePassword(longPassword[0..-2] + 'y'))
   }
 
-  private void do_testPasswordBackwardCompatibility()
+  private void do_testOnlyArgon2idIsAccepted()
   {
-    // glu < 4: SHA-1
     def credentials = new DbUserCredentials(username: 'foo')
 
-    credentials.salt = null
-    credentials.oneWayHashPassword = DbUserCredentials.computeLegacyOneWayHash("abcd")
+    // glu 5.x formats (SHA-1 with a constant salt, bcrypt) are not accepted anymore
+    credentials.oneWayHashPassword = '0X6jKwsyqFbr9nU0jEqktHP37o9' // SHA-1 of 'admin'
+    assertFalse(credentials.validatePassword('admin'))
+    credentials.oneWayHashPassword = '$2a$12$abcdefghijklmnopqrstuuJ4c6yFZT2ERsDJ5pSNQS/vbSeZcjvDm'
+    assertFalse(credentials.validatePassword('admin'))
 
-    assertTrue(credentials.validatePassword("abcd"))
-    assertFalse(credentials.validatePassword("abce"))
-    assertTrue(credentials.needsRehash())
-
-    // glu 4.x / 5.x: bcrypt
-    def salt = org.mindrot.jbcrypt.BCrypt.gensalt(4)
-    credentials.salt = salt
-    credentials.oneWayHashPassword = org.mindrot.jbcrypt.BCrypt.hashpw(salt + "abcd", org.mindrot.jbcrypt.BCrypt.gensalt(4))
-    assertTrue(credentials.validatePassword("abcd"))
-    assertFalse(credentials.validatePassword("abce"))
-    assertTrue(credentials.needsRehash())
-
-    // rehash
-    credentials.password = "abcd"
-    assertFalse(credentials.needsRehash())
-    assertNull(credentials.salt)
-    assertTrue(credentials.validatePassword("abcd"))
+    // weakened / malformed argon2 hashes
+    credentials.oneWayHashPassword = '$argon2i$v=19$m=65536,t=3,p=4$c2FsdHNhbHQ$aGFzaA'
+    assertFalse(credentials.validatePassword('admin'))
+    credentials.oneWayHashPassword = '$argon2id$v=19$m=65536,t=3$c2FsdHNhbHQ$aGFzaA'
+    assertFalse(credentials.validatePassword('admin'))
   }
 
   void "testRoleName"()
@@ -108,10 +96,10 @@ class UserSpec extends Specification
     noExceptionThrown()
   }
 
-  void "testPasswordBackwardCompatibility"()
+  void "testOnlyArgon2idIsAccepted"()
   {
     when:
-    do_testPasswordBackwardCompatibility()
+    do_testOnlyArgon2idIsAccepted()
 
     then:
     noExceptionThrown()

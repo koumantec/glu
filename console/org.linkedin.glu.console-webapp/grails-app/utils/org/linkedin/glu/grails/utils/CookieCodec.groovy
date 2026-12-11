@@ -16,19 +16,15 @@
 
 package org.linkedin.glu.grails.utils
 
-import org.linkedin.util.codec.Base64Codec
 import org.linkedin.util.codec.Codec
 
 /**
  * Encoding of the (json) values stored in the console cookies: plain url safe base64 prefixed
- * with <code>b64.</code>. Cookies written by glu &lt;= 5.x (base64 with an alphabet shuffled from a
- * SHA-1 seed) are still decoded.
+ * with <code>b64.</code>. Any other value is rejected (and the cookie ignored).
  */
 class CookieCodec implements Codec
 {
   public static final String PREFIX = 'b64.'
-
-  private static final Codec LEGACY_CODEC = new Base64Codec('console')
 
   @Override
   String encode(byte[] byteArray)
@@ -43,7 +39,7 @@ class CookieCodec implements Codec
       throw new Codec.CannotDecodeException("null cookie")
 
     if(!s.startsWith(PREFIX))
-      return LEGACY_CODEC.decode(s)
+      throw new Codec.CannotDecodeException("invalid cookie")
 
     try
     {

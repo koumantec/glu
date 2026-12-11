@@ -23,6 +23,7 @@ import org.linkedin.groovy.util.config.Config
 import org.linkedin.groovy.util.io.GroovyIOUtils
 import org.linkedin.glu.agent.rest.common.TlsDefaults
 import org.linkedin.util.codec.GluCodecs
+import org.linkedin.util.security.KeyStores
 import org.linkedin.util.codec.Codec
 import org.linkedin.util.codec.CodecUtils
 import org.restlet.Client
@@ -45,7 +46,7 @@ import javax.net.ssl.SSLContext
  */
 class HttpsClientHelper extends HttpClientHelper
 {
-  // passwords in the configuration (AES-256-GCM, legacy values still decoded)
+  // passwords in the configuration (AES-256-GCM)
   private static final Codec TWO_WAY_CODEC = GluCodecs.passwordCodec()
 
   HttpsClientHelper(Client client)
@@ -89,7 +90,7 @@ class HttpsClientHelper extends HttpClientHelper
         params.add(k, v)
     }
 
-    params.add('enabledProtocols', config.enabledProtocols?.toString() ?: TlsDefaults.ENABLED_PROTOCOLS)
+    params.add('enabledProtocols', TlsDefaults.ENABLED_PROTOCOLS)
     params.add('keyStoreType', TlsDefaults.KEYSTORE_TYPE)
     params.add('trustStoreType', TlsDefaults.KEYSTORE_TYPE)
 
@@ -101,7 +102,9 @@ class HttpsClientHelper extends HttpClientHelper
 
   private static Map getPrivateKeyStoreParams(def config)
   {
-    return getKeyStoreParams(config, 'keystorePath')
+    def params = getKeyStoreParams(config, 'keystorePath')
+    KeyStores.requirePKCS12(new File(params.keystorePath))
+    return params
   }
 
   public static Map getKeyStoreParams(def config, String keyStorePathProp)
@@ -123,7 +126,7 @@ class HttpsClientHelper extends HttpClientHelper
 
     // truststore
     params.put('truststorePath',
-               GroovyIOUtils.toFile(Config.getRequiredString(config, 'truststorePath')).path)
+               KeyStores.requirePKCS12(GroovyIOUtils.toFile(Config.getRequiredString(config, 'truststorePath'))).path)
     params.put('truststorePassword', getPassword(config, 'truststorePassword'))
 
     return params

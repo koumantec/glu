@@ -28,9 +28,8 @@ import java.security.SecureRandom
  * choice of the OWASP password storage cheat sheet).
  *
  * <p>The hash is stored in the standard PHC string format:
- * <code>$argon2id$v=19$m=65536,t=3,p=4$&lt;salt&gt;$&lt;hash&gt;</code> (base64 without padding),
- * so that the parameters can be increased later without breaking existing hashes:
- * {@link #needsRehash(String)} tells when a hash should be recomputed (on the next login).</p>
+ * <code>$argon2id$v=19$m=65536,t=3,p=4$&lt;salt&gt;$&lt;hash&gt;</code> (base64 without padding).
+ * Anything else (bcrypt, SHA-1...) is rejected.</p>
  */
 class Argon2PasswordHash
 {
@@ -79,16 +78,6 @@ class Argon2PasswordHash
       return false
     byte[] computed = compute(password, params.salt, params.m, params.t, params.p, params.hash.length)
     MessageDigest.isEqual(computed, params.hash)
-  }
-
-  /**
-   * @return <code>true</code> if the hash has been computed with weaker parameters than the
-   *         current ones
-   */
-  boolean needsRehash(String phc)
-  {
-    def params = parse(phc)
-    params == null || params.m < memoryKiB || params.t < iterations || params.hash.length < HASH_LENGTH
   }
 
   private static Map parse(String phc)

@@ -24,8 +24,7 @@ import java.security.NoSuchAlgorithmException;
 
 /**
  * One way codec computing a keyed message authentication code (HMAC) of the input and encoding
- * the result with another codec. Replaces the "salted digest" constructions previously built with
- * {@link OneWayMessageDigestCodec} and SHA-1 (<code>H(key || message)</code> is not a MAC).
+ * the result with another codec.
  *
  */
 public class HmacCodec implements OneWayCodec

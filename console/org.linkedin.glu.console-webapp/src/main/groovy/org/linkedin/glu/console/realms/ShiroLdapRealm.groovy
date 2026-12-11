@@ -113,8 +113,6 @@ class ShiroLdapRealm extends AuthorizingRealm
       def credentials = DbUserCredentials.withTransaction { DbUserCredentials.findByUsername(username) }
       if(credentials?.validatePassword(password))
       {
-        if(credentials.needsRehash())
-          upgradePasswordHash(username, password)
         return username
       }
 
@@ -285,32 +283,5 @@ class ShiroLdapRealm extends AuthorizingRealm
     log.debug "hasRole(${principal}, ${roleName}): ${hasRole}"
 
     return hasRole
-  }
-
-  /**
-   * The password hash is a legacy one (SHA-1 or bcrypt) or uses weaker parameters: now that the
-   * clear password is known, it is rehashed with the current algorithm (Argon2id).
-   */
-  private void upgradePasswordHash(String username, String password)
-  {
-    try
-    {
-      DbUserCredentials.withTransaction {
-        def credentials = DbUserCredentials.findByUsername(username)
-        if(credentials?.needsRehash())
-        {
-          credentials.password = password
-          if(credentials.save(flush: true))
-            log.info("upgraded password hash for user [${username}] to Argon2id")
-          else
-            log.warn("could not upgrade password hash for user [${username}]: ${credentials.errors}")
-        }
-      }
-    }
-    catch(Throwable th)
-    {
-      // the user is authenticated: not being able to upgrade the hash should not prevent the login
-      log.warn("could not upgrade password hash for user [${username}]", th)
-    }
   }
 }

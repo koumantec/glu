@@ -22,10 +22,7 @@ import java.security.NoSuchAlgorithmException;
 
 /**
  * Self describing checksums (<code>sha256:&lt;hex&gt;</code>) used to verify the integrity of
- * files (keystores, truststores...). A checksum without the <code>sha256:</code> prefix is a
- * legacy checksum (glu &lt;= 5.x: salted SHA-1 encoded with a scrambled base64 codec) which can
- * only be verified by providing the legacy codec.
- *
+ * files (keystores, truststores...).
  */
 public final class Checksums
 {
@@ -45,35 +42,15 @@ public final class Checksums
   }
 
   /**
-   * @return <code>true</code> if the checksum is not in the current format
+   * Verifies the checksum of the content (constant time comparison). Only
+   * <code>sha256:&lt;hex&gt;</code> checksums are accepted.
    */
-  public static boolean isLegacy(String checksum)
+  public static boolean verify(byte[] content, String expectedChecksum)
   {
-    return checksum == null || !checksum.startsWith(PREFIX);
-  }
-
-  /**
-   * Verifies the checksum of the content.
-   *
-   * @param legacyCodec the codec to use when the expected checksum is a legacy one
-   *                    (<code>null</code> to reject legacy checksums)
-   */
-  public static boolean verify(byte[] content, String expectedChecksum, OneWayCodec legacyCodec)
-  {
-    if(expectedChecksum == null)
+    if(expectedChecksum == null || !expectedChecksum.startsWith(PREFIX))
       return false;
 
-    String computed;
-    if(isLegacy(expectedChecksum))
-    {
-      if(legacyCodec == null)
-        return false;
-      computed = legacyCodec.encode(content);
-    }
-    else
-      computed = compute(content);
-
-    return MessageDigest.isEqual(computed.getBytes(StandardCharsets.UTF_8),
+    return MessageDigest.isEqual(compute(content).getBytes(StandardCharsets.UTF_8),
                                  expectedChecksum.getBytes(StandardCharsets.UTF_8));
   }
 

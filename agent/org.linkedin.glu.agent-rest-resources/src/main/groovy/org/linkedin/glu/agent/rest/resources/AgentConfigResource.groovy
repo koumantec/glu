@@ -32,7 +32,6 @@ class AgentConfigResource extends BaseResource
 
   Configurable configurable
   def codec
-  def legacyCodec
 
   @Override
   protected void doInit() throws org.restlet.resource.ResourceException
@@ -40,7 +39,6 @@ class AgentConfigResource extends BaseResource
     super.doInit()
     configurable = context.attributes['configurable']
     codec = context.attributes['codec']
-    legacyCodec = context.attributes['legacyCodec']
   }
 
   /**
@@ -87,20 +85,7 @@ class AgentConfigResource extends BaseResource
 
     def computedChecksum = codec.encode(content)
 
-    if(MessageDigest.isEqual(computedChecksum.getBytes('UTF-8'), expectedChecksum.toString().getBytes('UTF-8')))
-      return true
-
-    // checksum sent by a glu <= 5.x console (SHA-1 based)
-    if(legacyCodec)
-    {
-      computedChecksum = legacyCodec.encode(content)
-      if(MessageDigest.isEqual(computedChecksum.getBytes('UTF-8'), expectedChecksum.toString().getBytes('UTF-8')))
-      {
-        log.warn("Received configuration with a legacy (SHA-1) checksum: upgrade the console")
-        return true
-      }
-    }
-
-    return false
+    return MessageDigest.isEqual(computedChecksum.getBytes('UTF-8'),
+                                 expectedChecksum.toString().getBytes('UTF-8'))
   }
 }

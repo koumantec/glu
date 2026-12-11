@@ -59,7 +59,7 @@ public class GluGroovyIOUtils extends GroovyIOUtils
                                            ENCRYPTED_STREAM_IV_SIZE)
     if(header.length != ENCRYPTED_STREAM_MAGIC.length + ENCRYPTED_STREAM_SALT_SIZE + ENCRYPTED_STREAM_IV_SIZE ||
        !Arrays.equals(Arrays.copyOfRange(header, 0, ENCRYPTED_STREAM_MAGIC.length), ENCRYPTED_STREAM_MAGIC))
-      throw new IOException("not an encrypted stream (or unsupported legacy format)")
+      throw new IOException("not an encrypted stream (expecting AES-256-GCM)")
 
     int offset = ENCRYPTED_STREAM_MAGIC.length
     byte[] salt = Arrays.copyOfRange(header, offset, offset + ENCRYPTED_STREAM_SALT_SIZE)

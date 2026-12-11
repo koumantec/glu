@@ -78,51 +78,53 @@ class TestEncryptionUtils extends GroovyTestCase
   }
 
   /**
-   * Keystores created by glu <= 5.x (JCEKS) must still be readable (and updatable)
+   * Only PKCS12 keystores are accepted (JCEKS / JKS are rejected)
    */
-  public void testLegacyJCEKSKeyStore()
+  public void testJCEKSKeyStoreIsRejected()
   {
-    File keyFile = fileSystem.toResource("legacy.keystore").file
+    File keyFile = fileSystem.toResource("jceks.keystore").file
     def ks = java.security.KeyStore.getInstance("JCEKS")
     ks.load(null, "storepwd".toCharArray())
-    def legacyKey = new javax.crypto.spec.SecretKeySpec('encryptionkey123'.getBytes(), 'AES')
-    ks.setEntry('legacy', new java.security.KeyStore.SecretKeyEntry(legacyKey),
+    def key = new javax.crypto.spec.SecretKeySpec('encryptionkey123'.getBytes(), 'AES')
+    ks.setEntry('key1', new java.security.KeyStore.SecretKeyEntry(key),
                 new java.security.KeyStore.PasswordProtection("keypwd".toCharArray()))
     keyFile.withOutputStream { ks.store(it, "storepwd".toCharArray()) }
 
-    EncryptionUtils.createSecretKey(keyFile, "key2", "storepwd", "keypwd")
-    def keys = EncryptionUtils.getSecretKeys(keyFile, "storepwd", "keypwd")
-    assertEquals(['key2', 'legacy'] as Set, keys.keySet())
-    assertEquals('encryptionkey123', new String(keys['legacy']))
+    shouldFail(IOException) {
+      EncryptionUtils.getSecretKeys(keyFile, "storepwd", "keypwd")
+    }
   }
 
   /**
-   * Values encrypted by glu <= 5.x (AES/CBC/PKCS5Padding) must still be decrypted
+   * The jdk silently loads a JKS file as PKCS12: it must be rejected as well
    */
-  public void testDecryptLegacyCBC()
+  public void testJKSKeyStoreIsRejected()
+  {
+    File keyFile = fileSystem.toResource("jks.keystore").file
+    def ks = java.security.KeyStore.getInstance("JKS")
+    ks.load(null, "storepwd".toCharArray())
+    keyFile.withOutputStream { ks.store(it, "storepwd".toCharArray()) }
+
+    shouldFail(IOException) {
+      EncryptionUtils.getSecretKeys(keyFile, "storepwd", "keypwd")
+    }
+  }
+
+  /**
+   * Only AES/GCM values are recognized: an AES/CBC value is not decrypted
+   */
+  public void testCBCValueIsNotDecrypted()
   {
     Map<String, byte[]> secretKeys = ['key1': 'encryptionkey123'.getBytes()]
-    def b64 = new org.linkedin.util.codec.Base64Codec()
-    byte[] iv = new byte[16]
-    new java.security.SecureRandom().nextBytes(iv)
-    def cipher = javax.crypto.Cipher.getInstance("AES/CBC/PKCS5Padding")
-    cipher.init(javax.crypto.Cipher.ENCRYPT_MODE,
-                new javax.crypto.spec.SecretKeySpec(secretKeys.key1, 'AES'),
-                new javax.crypto.spec.IvParameterSpec(iv))
-    String legacy = "Encrypted-AES/CBC/PKCS5Padding(" +
-      b64.encode(cipher.doFinal('legacy secret'.getBytes())) + "," +
-      b64.encode(iv) + "," + b64.encode('key1'.getBytes()) + ")"
+    String cbc = "Encrypted-AES/CBC/PKCS5Padding(abc,def,ghi)"
 
-    assertTrue(EncryptionUtils.isEncrypted(legacy))
-    assertTrue(EncryptionUtils.isLegacyEncrypted(legacy))
-    assertEquals('legacy secret', EncryptionUtils.decrypt(legacy, secretKeys))
-    assertEquals("a=legacy secret;b=new secret",
-                 EncryptionUtils.decryptBuffer("a=${legacy};b=${EncryptionUtils.encrypt('new secret', secretKeys, 'key1')}",
-                                               secretKeys))
+    assertFalse(EncryptionUtils.isEncrypted(cbc))
+    assertEquals("a=${cbc}".toString(), EncryptionUtils.decryptBuffer("a=${cbc}", secretKeys))
+    shouldFail(IOException) { EncryptionUtils.decrypt(cbc, secretKeys) }
 
-    String current = EncryptionUtils.encrypt('legacy secret', secretKeys, 'key1')
+    String current = EncryptionUtils.encrypt('secret', secretKeys, 'key1')
     assertTrue(current.startsWith("Encrypted-AES/GCM/NoPadding("))
-    assertFalse(EncryptionUtils.isLegacyEncrypted(current))
+    assertEquals('secret', EncryptionUtils.decrypt(current, secretKeys))
   }
 
   /**

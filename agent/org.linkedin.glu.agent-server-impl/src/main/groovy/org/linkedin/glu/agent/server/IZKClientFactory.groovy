@@ -45,7 +45,6 @@ class IZKClientFactory implements Configurable
   def config
   String prefix = 'glu'
   def codec
-  def legacyCodec
   String zkConnectString
 
   private def _restConfig
@@ -128,8 +127,6 @@ class IZKClientFactory implements Configurable
     def attributes = context.getAttributes()
     attributes.put('configurable', this)
     attributes.put('codec', codec)
-    if(legacyCodec)
-      attributes.put('legacyCodec', legacyCodec)
     component.getDefaultHost().attach(router);
     component.start()
 

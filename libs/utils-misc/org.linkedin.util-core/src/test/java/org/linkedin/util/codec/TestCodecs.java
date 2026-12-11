@@ -21,7 +21,7 @@ import junit.framework.TestCase;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Tests for the codecs replacing the SHA-1 / scrambled base64 based ones.
+ * Tests for the glu codecs (HMAC-SHA256, SHA-256 checksums, AES-256-GCM passwords).
  */
 public class TestCodecs extends TestCase
 {
@@ -42,15 +42,13 @@ public class TestCodecs extends TestCase
     byte[] content = "abc\n".getBytes(StandardCharsets.UTF_8);
     String checksum = Checksums.compute(content);
     assertEquals("sha256:edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb", checksum);
-    assertFalse(Checksums.isLegacy(checksum));
-    assertTrue(Checksums.verify(content, checksum, null));
-    assertFalse(Checksums.verify("abd\n".getBytes(StandardCharsets.UTF_8), checksum, null));
+    assertTrue(Checksums.verify(content, checksum));
+    assertFalse(Checksums.verify("abd\n".getBytes(StandardCharsets.UTF_8), checksum));
 
-    // legacy checksum (glu 5.x)
-    String legacy = GluCodecs.legacyFileChecksumCodec().encode(content);
-    assertTrue(Checksums.isLegacy(legacy));
-    assertTrue(Checksums.verify(content, legacy, GluCodecs.legacyFileChecksumCodec()));
-    assertFalse(Checksums.verify(content, legacy, null));
+    // only sha256:<hex> checksums are accepted (no prefix, other format...)
+    assertFalse(Checksums.verify(content, checksum.substring("sha256:".length())));
+    assertFalse(Checksums.verify(content, "JSHZAn5IQfBVp1sy0PgA36fT_fD"));
+    assertFalse(Checksums.verify(content, null));
   }
 
   public void testObfuscatedPasswordCodec() throws Exception
@@ -59,7 +57,6 @@ public class TestCodecs extends TestCase
 
     String encoded = CodecUtils.encodeString(codec, "linkedin");
     assertTrue(encoded.startsWith("{AES256-GCM}"));
-    assertFalse(ObfuscatedPasswordCodec.isLegacy(encoded));
     assertEquals("linkedin", CodecUtils.decodeString(codec, encoded));
 
     // random iv => 2 different encodings
@@ -68,10 +65,6 @@ public class TestCodecs extends TestCase
     // value used in the dev configuration (dev-keys)
     assertEquals("linkedin",
                  CodecUtils.decodeString(codec, "{AES256-GCM}TbWHGDgubKfOHS-hu84n9ywX_0aVoHs1y0c9xXXtg2u791eD"));
-
-    // legacy (glu 5.x) value of the dev configuration
-    assertTrue(ObfuscatedPasswordCodec.isLegacy("nacEn92x8-1"));
-    assertEquals("linkedin", CodecUtils.decodeString(codec, "nacEn92x8-1"));
 
     // altered value
     char[] chars = encoded.toCharArray();
@@ -97,11 +90,11 @@ public class TestCodecs extends TestCase
       // expected
     }
 
-    // legacy values can be rejected
+    // values which are not {AES256-GCM} (ex: glu 5.x scrambled base64) are rejected
     try
     {
-      CodecUtils.decodeString(new ObfuscatedPasswordCodec("gluos2way", null), "nacEn92x8-1");
-      fail("legacy value should be rejected");
+      CodecUtils.decodeString(codec, "nacEn92x8-1");
+      fail("non encrypted value should be rejected");
     }
     catch(Codec.CannotDecodeException e)
     {

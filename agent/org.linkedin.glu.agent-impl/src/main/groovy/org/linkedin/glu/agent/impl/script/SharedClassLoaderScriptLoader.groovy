@@ -65,7 +65,7 @@ public class SharedClassLoaderScriptLoader implements ScriptLoader<SharedClassLo
   }
 
   /**
-   * key is the unique key (sha-1)
+   * key is the unique key (sha-256)
    */
   private final def Map<Object, ClassLoaderWithKey> _classLoaders = [:]
 

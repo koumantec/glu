@@ -28,8 +28,8 @@ public final class TlsDefaults
   public static final String ENABLED_PROTOCOLS = "TLSv1.3 TLSv1.2";
 
   /**
-   * PKCS12 keystores (with the default <code>keystore.type.compat=true</code> of the jdk, legacy
-   * JKS keystores are still readable)
+   * PKCS12 keystores only (the format of the file is checked with
+   * <code>org.linkedin.util.security.KeyStores.requirePKCS12</code>)
    */
   public static final String KEYSTORE_TYPE = "PKCS12";
 

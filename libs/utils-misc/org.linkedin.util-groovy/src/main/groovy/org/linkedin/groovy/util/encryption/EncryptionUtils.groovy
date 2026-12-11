@@ -29,35 +29,28 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.IvParameterSpec
 import java.nio.charset.StandardCharsets
 import javax.crypto.spec.SecretKeySpec
 import org.linkedin.util.codec.Base64Codec
+import org.linkedin.util.security.KeyStores
 
 public class EncryptionUtils
 {
   private static final String ALGORITHM = "AES";
-  /**
-   * New keystores are PKCS12 (JCEKS is a legacy proprietary format). Existing keystores are
-   * loaded whatever their type (PKCS12, JCEKS or JKS).
-   */
-  private static final String KEYSTORETYPE = "PKCS12"
+  // keystores are PKCS12 only
+  private static final String KEYSTORETYPE = KeyStores.TYPE
   private static final int KEY_SIZE = 256
 
-  // current format: authenticated encryption (AES-GCM, 96 bits random IV, 128 bits tag)
+  // authenticated encryption (AES-GCM, 96 bits random IV, 128 bits tag)
   private static final String CRYPTO = ALGORITHM + "/GCM/NoPadding";
   private static final int GCM_IV_SIZE = 12
   private static final int GCM_TAG_SIZE = 128
 
-  // legacy format (glu <= 5.x): AES/CBC/PKCS5Padding is not authenticated => decrypt only
-  private static final String LEGACY_CRYPTO = ALGORITHM + "/CBC/PKCS5Padding";
-
   private static final SecureRandom RANDOM = new SecureRandom();
   private static final String ENCRYPTEDPREFIX = "Encrypted-" + CRYPTO + "(";
-  private static final String LEGACY_ENCRYPTEDPREFIX = "Encrypted-" + LEGACY_CRYPTO + "(";
   private static final String ENCRYPTEDSUFFIX = ")";
   private static final String REGEXTOMATCH =
-    "Encrypted-(?:" + Pattern.quote(CRYPTO) + "|" + Pattern.quote(LEGACY_CRYPTO) + ")\\(" + "[^\\" + ENCRYPTEDSUFFIX + "]+\\" + ENCRYPTEDSUFFIX;
+    "Encrypted-" + Pattern.quote(CRYPTO) + "\\(" + "[^\\" + ENCRYPTEDSUFFIX + "]+\\" + ENCRYPTEDSUFFIX;
   private static final Pattern ENCRYPTEDPATTERN = Pattern.compile("(" + REGEXTOMATCH + ")");
 
   private static final Base64Codec BASE64CODEC = new Base64Codec();
@@ -90,13 +83,12 @@ public class EncryptionUtils
 
   private static KeyStore loadKeyStore(File keyFile, String keyStorePassword)
   {
-    KeyStore ks
+    KeyStore ks = KeyStore.getInstance(KEYSTORETYPE);
 
     if (keyFile.exists() && keyFile.length() > 0) {
-      // detects the type of the keystore (PKCS12, or legacy JCEKS / JKS)
-      ks = KeyStore.getInstance(keyFile, keyStorePassword.toCharArray());
+      KeyStores.requirePKCS12(keyFile)
+      keyFile.withInputStream { ks.load(it, keyStorePassword.toCharArray()) }
     } else {
-      ks = KeyStore.getInstance(KEYSTORETYPE);
       ks.load(null, keyStorePassword.toCharArray());
     }
 
@@ -178,14 +170,12 @@ public class EncryptionUtils
   }
 
   /**
-   * decrypt a value using key in keyFile (supports the current AES/GCM format as well as the
-   * legacy AES/CBC format)
+   * decrypt a value (AES/GCM) using key in keyFile
    * @throws GeneralSecurityException
    * @throws IOException
    */
   public static String decrypt(String message, Map<String, byte[]> secretKeys) throws GeneralSecurityException, IOException
   {
-    boolean legacy = isLegacyEncrypted(message)
     byte[][] decoded = decode(message);
     byte[] toDecrypt = decoded[0];
     byte[] usingIv = decoded[1];
@@ -195,20 +185,10 @@ public class EncryptionUtils
     if(sks == null)
       throw new GeneralSecurityException("unknown encryption key " + keyName)
 
-    byte[] decrypted
-    if(legacy)
-    {
-      Cipher cipher = Cipher.getInstance(LEGACY_CRYPTO);
-      cipher.init(Cipher.DECRYPT_MODE, sks, new IvParameterSpec(usingIv));
-      decrypted = cipher.doFinal(toDecrypt);
-    }
-    else
-    {
-      Cipher cipher = Cipher.getInstance(CRYPTO);
-      cipher.init(Cipher.DECRYPT_MODE, sks, new GCMParameterSpec(GCM_TAG_SIZE, usingIv));
-      cipher.updateAAD(decoded[2]);
-      decrypted = cipher.doFinal(toDecrypt);
-    }
+    Cipher cipher = Cipher.getInstance(CRYPTO);
+    cipher.init(Cipher.DECRYPT_MODE, sks, new GCMParameterSpec(GCM_TAG_SIZE, usingIv));
+    cipher.updateAAD(decoded[2]);
+    byte[] decrypted = cipher.doFinal(toDecrypt);
     return new String(decrypted, StandardCharsets.UTF_8);
   }
 
@@ -293,16 +273,7 @@ public class EncryptionUtils
    */
   public static boolean isEncrypted(String encrypted)
   {
-    return encrypted.indexOf(ENCRYPTEDPREFIX) > -1 || isLegacyEncrypted(encrypted);
-  }
-
-  /**
-   * @return <code>true</code> if the string contains a value encrypted with the legacy
-   *         (glu &lt;= 5.x, AES/CBC) format which should be re-encrypted
-   */
-  public static boolean isLegacyEncrypted(String encrypted)
-  {
-    return encrypted.indexOf(LEGACY_ENCRYPTEDPREFIX) > -1;
+    return encrypted.indexOf(ENCRYPTEDPREFIX) > -1;
   }
 
   public static String encryptionKeyName(String encrypted)
@@ -341,14 +312,9 @@ public class EncryptionUtils
   private static byte[][] decode(String encoded) throws IOException
   {
     byte[][] decoded = new byte[3];
-    String prefix = ENCRYPTEDPREFIX
-    int startIndex = encoded.indexOf(prefix);
-    if (startIndex == -1) {
-      prefix = LEGACY_ENCRYPTEDPREFIX
-      startIndex = encoded.indexOf(prefix);
-    }
+    int startIndex = encoded.indexOf(ENCRYPTEDPREFIX);
     if (startIndex > -1) {
-      startIndex += prefix.length();
+      startIndex += ENCRYPTEDPREFIX.length();
       int endIndex = encoded.indexOf(ENCRYPTEDSUFFIX, startIndex);
       if (endIndex > -1) {
         String stringToDecode = encoded.substring(startIndex, endIndex);
